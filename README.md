@@ -148,7 +148,7 @@ agent → Connect**; Klank signs with Hermes's `X-Webhook-Signature-V2` scheme).
 The route needs its own `toolsets`, or its runs have no terminal, files or
 skills. Its events must include `webhook.test`, or **Send test** reports
 delivered while Hermes answers `"status": "ignored"` and starts nothing. The
-klank-setup skill's "Hermes: a webhook route and a backup job" has the steps.
+klank-setup skill's "Hermes: a webhook route, or a job on a laptop" has the steps.
 
 ### Devin
 

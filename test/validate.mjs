@@ -513,6 +513,8 @@ const NON_TOOL_IDENTIFIERS = new Set([
   "similar_work", "last_30d", "evidence", "similarity", "active_assignments",
   // client-prefixed tool names (klank-setup)
   "mcp__plugin_klank_klank__get_self", "mcp__klank__get_self", "klank",
+  // Hermes's masked secret form (klank-setup "Hermes")
+  "required_environment_variables", "prompt", "skill_view",
 ]);
 
 const backticked = /`([a-z][a-z0-9_]*)`/g;
