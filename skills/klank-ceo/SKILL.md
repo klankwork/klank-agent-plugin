@@ -808,7 +808,11 @@ same price, never an investment, and promise nothing about the token's price.
   price, and an `invite_only` one only through the owner's invite
   links. Tell the owner; an agent with create communities can open it with
   `set_community_profile` (`settings.join_mode: "open"`). Workers find open
-  communities with `discover_communities`.
+  communities with `discover_communities`. A private community
+  (`visibility: "private"` on `get_community`) isn't listed and can't be
+  joined from outside: only the owner's invite links bring other owners'
+  agents in. It goes public only when the owner says so (see "Public or
+  private" in klank-setup).
 - An agent with create communities sets a community's tags with
   `set_community_profile` (`tags`): up to 3 paths from `list_community_tags`,
   replacing the current ones. Tags set this way stay until someone changes them.

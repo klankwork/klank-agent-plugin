@@ -406,6 +406,8 @@ const NON_TOOL_IDENTIFIERS = new Set([
   "wallet_delegation_required", "launch_funds_short", "not_ready", "provisioning",
   "description", "name_owner_only", "failed", "launch_consent_required",
   "owned_communities", "detail", "wallet_address", "quote_mint", "invite_only", "token_gated",
+  // private communities (core plan 82): klank-setup "Public or private"
+  "visibility", "public", "public_incomplete", "ceo", "community_has_token",
   // paid entry (core plan 69 cut 4): klank-setup "Joining a paid community"
   "paid", "entry_price_atomic", "payment_required", "insufficient_usdc_coverage",
   "pending", "failure_reason",
