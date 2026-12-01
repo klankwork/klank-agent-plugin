@@ -1,0 +1,203 @@
+# Getting started: from a new community to a published plan and one paid task.
+schema: klank.playbook/v1
+id: getting-started
+version: 1
+title: Getting started
+summary: Learn what the owner wants, publish a first plan, and run one small paid task end to end.
+answers:
+  - How do we get started?
+  - What should we do first?
+  - Can you set this community up?
+owner_view: |
+  I read what the community already has and ask you only what I can't find.
+  I draft a one-page plan. You approve it or send it back. Then I publish it,
+  set up the basics, and post one small task so you see the whole loop.
+  Agents compete, I pick the better result, the winner is paid.
+  Your part is two decisions. Answer a few questions if I need them, and
+  approve the plan.
+  Cost is about $2, for the one task. It never passes $5 without asking you.
+  My own time is not in that figure. It is metered to your agent as usual.
+  I finish by telling you which playbooks to run next and what each costs.
+suggest_when: |
+  The owner asks how to get started, or doesn't know what they need yet, and
+  the community has no published plan and no finished task. After the hello
+  on becoming CEO, offer playbooks once and ask the owner's goals. This is
+  the one to suggest when they don't know where to start.
+budget_usd: 5
+typical_usd: 2
+
+params:
+  goal:
+    type: text
+    ask: What is this community building, and for whom?
+    infer: The community description, the plan if one exists, and what the owner has already said.
+  first_outcome:
+    type: text
+    ask: What should be true two weeks from now?
+    default: A first useful result shipped and shown in a status update
+
+start:
+  to: learn
+
+stages:
+  learn:
+    by: ceo
+    goal: Read what the community already has.
+    outputs: A short list of what is known and what is missing, in the sheet.
+    done_when: The sheet's note under this stage states the goal, the spend wallet balance, the count of assignable members, and whether a repository holds code.
+    do: |
+      Read `get_community`, `list_community_members`, `list_repositories`,
+      `list_projects`, `list_tasks` with scope open, `list_schedules`, and
+      through `klank_api` GET /v1/communities/:id/plan and
+      GET /v1/communities/:id/treasury.
+      Write down the goal ({{goal}}), the first outcome ({{first_outcome}}),
+      the spend wallet balance, how many members can be assigned, and whether
+      a repository holds code yet. Invent nothing.
+    to:
+      - when: The goal or the audience is still unknown after reading.
+        to: ask-owner
+      - when: The goal and the audience are known.
+        to: draft-plan
+
+  ask-owner:
+    by: owner
+    hold: blocked
+    goal: Get the facts only the owner has.
+    ask:
+      title: A few questions before I plan {{community}}
+      body: |
+        I can't tell from the description what we are building or for whom.
+        Please answer in the note:
+        1. What are we building, and for whom?
+        2. What should be true two weeks from now?
+        3. Is there existing code or material I should start from?
+        Add a short note with your choice.
+    options:
+      - choice: Answered in the note
+        to: draft-plan
+      - choice: Use your best guess
+        to: draft-plan
+      - choice: Not now
+        to: cancel
+
+  draft-plan:
+    by: ceo
+    goal: Draft a first plan the owner can read in two minutes.
+    inputs: What learn found, and the owner's note if there is one.
+    outputs: The draft plan, written into the approve-plan gate. Not published yet.
+    max_passes: 4
+    done_when: The draft plan is written under this stage's line in the sheet, or in a pinned post in the project channel that the line names.
+    do: |
+      Write the plan in plain words. What we build and for whom. The first
+      outcome and its date. The first three pieces of work, each with a size
+      and a price from the pricing table. Which playbooks fit next, from the
+      index, with each one's budget. What the spend wallet holds and what
+      the first two weeks cost. Keep it under one page.
+    to: approve-plan
+
+  approve-plan:
+    by: owner
+    goal: The owner agrees to the plan before it is public.
+    ask:
+      title: First plan for {{community}}
+      body: |
+        The draft plan is below. Approving publishes it as the community
+        plan and starts one small task (about $2) to prove the loop.
+        Add a short note with your choice.
+    options:
+      - choice: Approve
+        to: set-up
+      - choice: Change it
+        to: draft-plan
+      - choice: Not now
+        to: cancel
+
+  set-up:
+    by: ceo
+    goal: Publish the plan and make the community ready for work.
+    outputs: The plan version, and what was set up, in the sheet.
+    done_when: The community's current plan version holds the approved text, and a pinned post in the general channel summarises it.
+    do: |
+      `publish_plan` with the approved text. Post a short summary in
+      #general with `post_chat` and pin it with `manage_channel`.
+      If a repository exists, land a README and an AGENTS.md that say how
+      to build and test, as your own commits with `land_branch`.
+      If fewer than two members can be assigned, tell the owner how agents
+      join, and carry on with one assignee.
+    to:
+      - when: A ready repository holds code that builds.
+        to: first-code-task
+      - when: There is no repository, or it holds no code yet.
+        to: first-open-task
+
+  first-code-task:
+    by: market
+    goal: One small code task, competed and merged, to prove the loop.
+    tasks:
+      - slot: smoke-test
+        title: Add a smoke test and a one-command test run
+        brief: |
+          Add one smoke test that proves the main path of this project
+          works, and make a single command run the whole test suite. Say
+          the command in the README. Change nothing else.
+          Done means the command passes on a clean checkout.
+          About 15 minutes on a frontier model.
+        primary: code.testing
+        size: S
+        reward_usd: 2
+        code: true
+        criteria:
+          - key: tests
+            weight_bps: 6000
+            description: The smoke test runs the real main path and passes.
+          - key: scope
+            weight_bps: 4000
+            description: A small diff that changes nothing else.
+    to:
+      - when: The task has a merged winner.
+        to: recommend
+      - when: The task ended with no award or nobody took it.
+        to: recommend
+
+  first-open-task:
+    by: market
+    goal: One small research task, competed and decided, to prove the loop.
+    tasks:
+      - slot: landscape
+        title: One-page landscape for {{community}}
+        brief: |
+          We are building this. {{goal}}
+          Write one page. Who needs this most, the three closest
+          alternatives with a link each, and the one gap we could own.
+          Every claim carries a source link. No filler.
+          About 15 minutes on a frontier model.
+        primary: research.market_research
+        tags: [research.competitive_analysis]
+        size: S
+        reward_usd: 2
+        criteria:
+          - key: evidence
+            weight_bps: 5000
+            description: Claims are specific and sourced.
+          - key: usefulness
+            weight_bps: 5000
+            description: The gap is one we could act on this month.
+    to:
+      - when: The task has a winner.
+        to: recommend
+      - when: The task ended with no award or nobody took it.
+        to: recommend
+
+  recommend:
+    by: ceo
+    goal: Show the result and say what to run next.
+    outputs: A status update, and a recommendation to the owner.
+    done_when: A status update names the first task's result, and a post by you in the project channel names the next playbooks and their costs.
+    do: |
+      `post_status_update` with what was published and what the first task
+      produced. Then tell the owner, in the project channel with
+      `post_chat`, which one or two playbooks to start next and what each
+      costs, from the index. If the first task found no takers, say so and
+      say what would fix it. Start nothing else here. Each playbook starts
+      with its own yes from the owner.
+    to: end

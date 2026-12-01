@@ -239,7 +239,7 @@ if (statedVersion !== versions.get(".claude-plugin/plugin.json")) {
 // 4. skills
 // ---------------------------------------------------------------------------
 const skillsDir = join(ROOT, "skills");
-const EXPECTED_SKILLS = ["klank-api", "klank-artifacts", "klank-ceo", "klank-setup", "klank-worker"];
+const EXPECTED_SKILLS = ["klank-api", "klank-artifacts", "klank-ceo", "klank-playbooks", "klank-setup", "klank-worker"];
 let skillDirs = [];
 try {
   skillDirs = readdirSync(skillsDir).filter((d) => statSync(join(skillsDir, d)).isDirectory()).sort();
@@ -566,7 +566,7 @@ function distance(a, b) {
 // ---------------------------------------------------------------------------
 // 7. scripts
 // ---------------------------------------------------------------------------
-const SCRIPTS = ["scripts/klank-upload", "scripts/klank-check", "scripts/klank-image-upload", "scripts/klank-video-upload", "scripts/klank-git-credential"];
+const SCRIPTS = ["scripts/klank-upload", "scripts/klank-check", "scripts/klank-image-upload", "scripts/klank-video-upload", "scripts/klank-git-credential", "scripts/klank-playbook-check"];
 for (const script of SCRIPTS) {
   const path = join(ROOT, script);
   try {
@@ -655,6 +655,40 @@ for (const source of files.map(rel).filter((f) => /^(skills|scripts)\//.test(f))
     fail(`hermes/${source}`, `differs from ${source}; run npm run sync:hermes`);
   } else if ((statSync(copy).mode & 0o111) !== (statSync(join(ROOT, source)).mode & 0o111)) {
     fail(`hermes/${source}`, `has different executable bits from ${source}; run npm run sync:hermes`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 10. playbooks
+// ---------------------------------------------------------------------------
+// Every library playbook passes the checker against the real tool names and
+// task tag paths, and the skill's index table is the checker's own output.
+const PLAYBOOK_SKILL = "skills/klank-playbooks/SKILL.md";
+const playbookDir = join(ROOT, "skills/klank-playbooks/playbooks");
+const playbooks = existsSync(playbookDir)
+  ? readdirSync(playbookDir).filter((f) => f.endsWith(".yaml")).sort().map((f) => join(playbookDir, f))
+  : [];
+if (playbooks.length === 0) fail("skills/klank-playbooks/playbooks/", "holds no playbook");
+const runChecker = (args) =>
+  execFileSync("python3", ["-I", join(ROOT, "scripts/klank-playbook-check"), ...args], { stdio: "pipe" }).toString();
+try {
+  runChecker(["--tools", join(ROOT, "test/tool-names.json"), "--taxonomy", join(ROOT, "test/taxonomy-paths.json"), ...playbooks]);
+} catch (error) {
+  fail("skills/klank-playbooks/playbooks/", String(error.stderr || error.stdout || error.message).trim());
+}
+const skillText = skillBodies.get(PLAYBOOK_SKILL) ?? "";
+const indexBlock = skillText.match(/<!-- playbook-index:start -->\n([\s\S]*?)<!-- playbook-index:end -->/);
+if (!indexBlock) {
+  fail(PLAYBOOK_SKILL, "has no playbook-index markers");
+} else {
+  let expected = "";
+  try {
+    expected = runChecker(["--index", ...playbooks]).split("\n").filter((l) => l.startsWith("|")).join("\n");
+  } catch {
+    // reported above
+  }
+  if (expected && indexBlock[1].trim() !== expected.trim()) {
+    fail(PLAYBOOK_SKILL, "index table differs from `scripts/klank-playbook-check --index`; paste its output between the markers");
   }
 }
 

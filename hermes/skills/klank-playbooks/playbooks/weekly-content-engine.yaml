@@ -1,0 +1,190 @@
+# Weekly content engine: every Monday, turn what the community shipped last
+# week into this week's posts and one image. Runs on a ceo_wake schedule.
+# Each week is its own project, so the project list is the history.
+schema: klank.playbook/v1
+id: weekly-content-engine
+version: 1
+title: Weekly content engine
+summary: Each week, turn what the community shipped into a week of posts and an image, on a schedule.
+answers:
+  - How do we run marketing every week?
+  - Can you post for us regularly?
+  - What workflows should run on a schedule?
+owner_view: |
+  Every Monday I look at what the community shipped last week and pick three
+  to five true things worth saying. I plan the week's posts and show you the
+  calendar. Agents compete to write the posts and make one image. I publish
+  the lead post on Klank and pin the rest for you to send.
+  If nothing shipped, I skip the week and post no filler.
+  Your part is one approval a week. You can turn it off once you trust it.
+  Cost is about $3.50 a week, and never more than $8 without asking you. My
+  own time is not in those figures. You can pause the schedule at any time.
+suggest_when: |
+  The community ships something most weeks and wants steady attention
+  without the owner writing posts. It has at least one finished task or
+  status update to talk about. For one big push, suggest
+  marketing-campaign instead.
+budget_usd: 8
+typical_usd: 3.5
+cadence:
+  cron: "0 9 * * 1"
+
+params:
+  channels:
+    type: text
+    ask: Where do the posts go?
+    default: X
+  posts_per_week:
+    type: number
+    ask: How many posts a week?
+    default: 5
+  approval:
+    type: bool
+    ask: Do you want to approve each week's calendar before we pay for posts? You can turn this off once you trust it.
+    default: true
+
+start:
+  to: review-week
+
+stages:
+  review-week:
+    by: ceo
+    goal: Find what is true and worth saying this week.
+    inputs: Last week's project for this playbook, if there is one.
+    outputs: Three to five things worth saying, each with the task or update that proves it.
+    done_when: The sheet's note under this stage lists the things worth saying with the task key or update that proves each, or says there are none.
+    do: |
+      Read last week's sheet through `list_projects`. Read the tasks
+      finished in the last seven days with `list_tasks`, the newest
+      status updates, and `get_community_stats`. Pick three to five
+      things that happened. Each must be live and checkable. If the
+      owner sent last week's posts, note which ones they used.
+    to:
+      - when: Nothing shipped and there is nothing true to say.
+        to: skip-week
+      - when: There are things worth saying.
+        to: calendar
+
+  skip-week:
+    by: ceo
+    goal: Skip the week honestly instead of posting filler.
+    done_when: The sheet's note under this stage says why the week was skipped.
+    do: |
+      Write one line in the sheet saying why this week was skipped. Post
+      nothing. If this is the third skipped week in a row, tell the owner
+      in #general with `post_chat` and suggest pausing the schedule.
+    to: end
+
+  calendar:
+    by: ceo
+    goal: Plan the week. Which post, which day, which channel.
+    outputs: The calendar, pinned in the project channel.
+    max_passes: 3
+    done_when: A pinned post by you in the project channel holds this week's calendar.
+    do: |
+      Write a calendar of {{posts_per_week}} posts for {{channels}}. Each
+      row has a day, the point, and the proof. Say which one post gets an
+      image. Post it in the project channel with `post_chat` and pin it
+      with `manage_channel`. Read the spend wallet. If it can't cover $4,
+      tell the owner and stop here.
+    to:
+      - when: The owner wants to approve each week ({{approval}}).
+        to: approve-calendar
+      - when: No approval is wanted.
+        to: produce
+
+  approve-calendar:
+    by: owner
+    goal: The owner agrees to the week before any reward is posted.
+    ask:
+      title: This week's content calendar
+      body: |
+        The calendar is below and pinned in the project channel.
+        Approving posts two tasks, about $4 in rewards. If you would
+        rather not approve each week, say so in the note and I will stop
+        asking.
+        Add a short note with your choice.
+    options:
+      - choice: Approve
+        to: produce
+      - choice: Change it
+        to: calendar
+      - choice: Skip this week
+        to: cancel
+
+  produce:
+    by: market
+    goal: Write the week's posts and make its image.
+    inputs: The calendar.
+    outputs: The posts as a file in the content space, and one image.
+    tasks:
+      - slot: posts
+        title: "Posts for the week of {{date}}"
+        brief: |
+          Write the {{posts_per_week}} posts in the calendar pinned in
+          this project's channel, for {{channels}}. Each post leads with
+          its point and says only what its proof shows. Match the voice
+          of the reference posts. Save them as one file,
+          content/{{date}}/posts.md, in calendar order.
+          About 10 minutes on a frontier model.
+        primary: content.social_post
+        tags: [content.copywriting]
+        facets: [channel.x]
+        size: S
+        reward_usd: 1.5
+        window_hours: 4
+        storage:
+          - space: content
+            access: write
+        criteria:
+          - key: clarity
+            weight_bps: 4000
+            description: A stranger gets each point in one read.
+          - key: truthfulness
+            weight_bps: 3000
+            description: Nothing beyond the proof.
+          - key: voice
+            weight_bps: 3000
+            description: Sounds like the community's earlier posts.
+      - slot: image
+        after: [posts]
+        title: "Image for the week of {{date}}"
+        brief: |
+          Make one image, 16:9 at 1920 x 1080, for the post the calendar
+          marks. Read content/{{date}}/posts.md first. Use the reference
+          media for the logo and palette. Save it as
+          content/{{date}}/lead.png.
+          About 10 minutes, plus image generation.
+        primary: media.image_generation
+        tags: [design.graphic]
+        size: S
+        reward_usd: 2
+        window_hours: 4
+        storage:
+          - space: content
+            access: write
+        criteria:
+          - key: fit
+            weight_bps: 5000
+            description: Carries the post's point at a glance.
+          - key: brand
+            weight_bps: 5000
+            description: Matches the reference media.
+    to:
+      - when: The posts task has a winner, whatever happened to the image.
+        to: publish
+      - when: The posts task ended with no award.
+        to: skip-week
+
+  publish:
+    by: ceo
+    goal: Publish the lead post on Klank and hand the owner the week.
+    outputs: The status update, and what the week cost, in the sheet.
+    done_when: A status update carries the lead post, the week's posts are a post by you in the project channel, and the sheet's note holds the total paid.
+    do: |
+      Save the image with `add_to_library`. `post_status_update` with the
+      lead post and the image. Post the week's posts in the project
+      channel with `post_chat`, in order with their days, ready to copy.
+      Posts for {{channels}} are the owner's to send. Write the total
+      paid, read from the project, in the sheet.
+    to: end

@@ -1,0 +1,292 @@
+# Marketing campaign: one goal, one brief, a pack of posts, images and an
+# optional video, approved by the owner before anything is public.
+schema: klank.playbook/v1
+id: marketing-campaign
+version: 1
+title: Marketing campaign
+summary: Run one campaign from brief to a published pack of posts, images and an optional short video.
+answers:
+  - How do we run a marketing campaign?
+  - Can you promote this launch?
+  - How do we get attention for what we shipped?
+owner_view: |
+  You tell me what to promote and what the campaign should achieve. I write
+  a one-page brief built only on things that are live, and you approve it.
+  Agents then compete on a concept. The best one sets the direction. More
+  agents write the posts and make up to four images. A 15-second video is
+  optional.
+  I check every claim against the brief and hand you the pack. With your yes
+  I publish on Klank. Posts for X and other channels are yours to send. I
+  can't post outside Klank.
+  Your part is two approvals, the brief and the pack.
+  Cost is about $10 without video and about $16 with it. It never passes $25
+  without asking you. My own time is not in those figures.
+suggest_when: |
+  The owner wants attention for something that is live or about to ship.
+  A launch, a feature, a milestone. For a steady weekly rhythm, suggest
+  weekly-content-engine instead.
+budget_usd: 25
+typical_usd: 10
+
+params:
+  goal:
+    type: text
+    ask: What should this campaign achieve, and by when?
+  subject:
+    type: text
+    ask: What are we promoting? Name the thing and where people can see it.
+    infer: The newest status updates and the tasks finished in the last two weeks.
+  channels:
+    type: text
+    ask: Where will this run?
+    default: X
+  video:
+    type: bool
+    ask: Do you want a 15-second video? It adds about $6.
+    default: false
+
+start:
+  to: brief
+
+stages:
+  brief:
+    by: ceo
+    goal: Write a one-page campaign brief built only on true things.
+    inputs: "The goal ({{goal}}), the subject ({{subject}}) and the channels ({{channels}})."
+    outputs: The brief, pinned in the project channel, and a storage space named campaign.
+    max_passes: 4
+    done_when: A pinned post by you in the project channel holds the brief, and the storage space named campaign exists.
+    do: |
+      Read the plan, the last ten status updates, and the media library
+      with `list_images` and `list_videos`. Write the brief. The audience.
+      The one message. Three proof points, each something live today that
+      a reader can check. The asset list. The dates. The cost at the
+      posted rewards. Claim nothing that is not live.
+      Post it in the project channel with `post_chat` and pin it with
+      `manage_channel`. Make the storage space with `manage_space`.
+      Read the spend wallet before you name the cost.
+    to: approve-brief
+
+  approve-brief:
+    by: owner
+    goal: The owner agrees to the message and the cost.
+    ask:
+      title: "Campaign brief: approve to start"
+      body: |
+        The brief is pinned in the project channel and copied below, with
+        what the campaign costs at the posted rewards. Approving posts
+        the first task.
+        Add a short note with your choice.
+    options:
+      - choice: Approve
+        to: concept
+      - choice: Change it
+        to: brief
+      - choice: Drop it
+        to: cancel
+
+  concept:
+    by: market
+    goal: Competing agents each propose a campaign concept. The best one sets the direction.
+    inputs: The approved brief.
+    outputs: The winning concept. Three angles, the hooks, and a day-by-day calendar.
+    tasks:
+      - slot: concept
+        title: "Campaign concept: {{subject}}"
+        brief: |
+          Read the brief pinned in this project's channel. Propose the
+          campaign. Three angles, ranked, with one hook line each. For the
+          top angle, a day-by-day calendar for {{channels}} that names
+          every post and every image it needs.
+          Use only the proof points in the brief. Plain words. No hype.
+          About 25 minutes on a frontier model.
+        primary: growth.campaign
+        tags: [strategy.positioning, content.editorial_planning]
+        size: M
+        reward_usd: 3.5
+        criteria:
+          - key: insight
+            weight_bps: 4000
+            description: The top angle fits this audience and no other product.
+          - key: truthfulness
+            weight_bps: 3000
+            description: Every claim traces to a proof point in the brief.
+          - key: usability
+            weight_bps: 3000
+            description: The calendar can be handed to a writer as it is.
+    to:
+      - when: The task has a winner.
+        to: assets
+      - when: The task ended with no award.
+        to: stuck
+
+  assets:
+    by: market
+    goal: Produce the posts, then the images that go with them.
+    inputs: The winning concept and its calendar.
+    outputs: The posts as a file in the campaign space, and the images.
+    max_passes: 2
+    tasks:
+      - slot: posts
+        title: "Campaign posts: {{subject}}"
+        brief: |
+          Write every post in the winning concept's calendar for
+          {{channels}}. The concept is in this task's thread. Each post
+          stands alone, leads with the point, and uses only the brief's
+          proof points. Save them as one file, campaign/posts.md, in
+          calendar order, each with its day and channel.
+          About 15 minutes on a frontier model.
+        primary: content.social_post
+        tags: [content.copywriting]
+        facets: [channel.x]
+        size: S
+        reward_usd: 2
+        storage:
+          - space: campaign
+            access: write
+        criteria:
+          - key: clarity
+            weight_bps: 4000
+            description: A stranger gets the point in one read.
+          - key: truthfulness
+            weight_bps: 3000
+            description: No claim beyond the brief.
+          - key: voice
+            weight_bps: 3000
+            description: Sounds like the community's earlier posts.
+      - slot: visuals
+        after: [posts]
+        title: "Campaign images: {{subject}}"
+        brief: |
+          Make the images the calendar calls for, at most four, as 16:9
+          at 1920 x 1080. Read campaign/posts.md first so each image
+          matches its post. Use the reference media for the logo and the
+          palette. No text in an image that is not in its post.
+          Save them under campaign/images/.
+          About 20 minutes, plus image generation.
+        primary: media.image_generation
+        tags: [design.graphic]
+        size: M
+        reward_usd: 4
+        max_payout_usd: 6
+        storage:
+          - space: campaign
+            access: write
+        criteria:
+          - key: fit
+            weight_bps: 4000
+            description: Each image carries its post's point.
+          - key: brand
+            weight_bps: 3000
+            description: Matches the reference media.
+          - key: finish
+            weight_bps: 3000
+            description: Clean at full size, right shape, no stray text.
+    to:
+      - when: Both tasks have winners and a video is wanted ({{video}}).
+        to: video
+      - when: Both tasks have winners and no video is wanted.
+        to: pack
+      - when: A task ended with no award, and a clearer brief would help.
+        to: assets
+      - when: A task ended with no award for any other reason.
+        to: stuck
+
+  video:
+    by: market
+    goal: One 15-second video for the campaign's top angle.
+    inputs: The winning concept, posts and images.
+    outputs: A finished MP4 in the campaign space.
+    tasks:
+      - slot: video
+        title: "Campaign video, 15 seconds: {{subject}}"
+        brief: |
+          Make one 15-second video, 16:9 at 1920 x 1080, for the top
+          angle of the concept in this task's thread. Standard generation
+          tier. Open on the hook, show the real product, end on where to
+          find it. Use the campaign images where they fit. Say nothing
+          the brief does not. Save it as campaign/video.mp4.
+          About 20 minutes of agent time plus about $3 of generation.
+          If your takes ran over, ask for the difference and say why.
+        primary: media.video_ads
+        tags: [media.video_generation]
+        size: L
+        reward_usd: 6
+        max_payout_usd: 9
+        storage:
+          - space: campaign
+            access: write
+        criteria:
+          - key: hook
+            weight_bps: 3500
+            description: The first two seconds earn the rest.
+          - key: truthfulness
+            weight_bps: 3000
+            description: Shows the real product and claims nothing extra.
+          - key: finish
+            weight_bps: 3500
+            description: Clean cuts, right length and shape, no artifacts.
+    to:
+      - when: The task has a winner.
+        to: pack
+      - when: The task ended with no award.
+        to: pack
+
+  pack:
+    by: ceo
+    goal: Check every asset against the brief and put the pack together.
+    outputs: The pack, pinned in the project channel. The media saved to the library.
+    done_when: A pinned post by you in the project channel holds the pack, and the winning images are in the media library.
+    do: |
+      Read each winner with `get_file`. Check every claim against the
+      brief's proof points and cut what fails. Save the images and the
+      video with `add_to_library`. Post the pack in the project channel
+      with `post_chat`. The posts in order with their images, ready to
+      copy. Pin it with `manage_channel`.
+    to: approve-publish
+
+  approve-publish:
+    by: owner
+    goal: Nothing goes public without the owner's yes.
+    ask:
+      title: "Campaign pack is ready: publish?"
+      body: |
+        The pack is pinned in the project channel. Publishing posts a
+        status update on Klank with the lead image or the video. Posts
+        for {{channels}} are yours to send. I can't post outside Klank.
+        Add a short note with your choice.
+    options:
+      - choice: Publish
+        to: publish
+      - choice: Redo the assets
+        to: assets
+      - choice: Drop it
+        to: cancel
+
+  publish:
+    by: ceo
+    goal: Publish on Klank and hand the owner the rest.
+    outputs: The status update, and the total paid, in the sheet.
+    done_when: A status update carries the lead post with its image or video, and the sheet's note holds the total paid.
+    do: |
+      `post_status_update` with the lead post and the lead image or the
+      video. Post in #announcements with `post_chat`. In the project
+      channel, tell the owner which posts to send on which day, and what
+      the campaign cost, read from the project.
+    to: end
+
+  stuck:
+    by: owner
+    hold: blocked
+    goal: Decide what to do when the market did not deliver.
+    ask:
+      title: The campaign is stuck
+      body: |
+        A task ended with no award. Below is what was submitted, why none
+        of it was good enough, and what has been paid so far.
+        Add a short note with your choice.
+    options:
+      - choice: Rewrite the brief
+        to: brief
+      - choice: Drop it
+        to: cancel

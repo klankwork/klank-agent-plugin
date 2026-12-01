@@ -1,0 +1,607 @@
+#!/usr/bin/env python3
+"""Check Klank playbook files. Standard library only.
+
+  klank-playbook-check FILE...                 check each file, exit 1 on any error
+  klank-playbook-check --index FILE...         also print the index table rows
+  klank-playbook-check --json FILE             print the parsed file as JSON
+  klank-playbook-check --digest FILE...        print id@version and the short content digest
+  --tools test/tool-names.json                 backticked names must be Klank tools
+  --taxonomy test/taxonomy-paths.json          subtype and facet paths must exist
+
+Playbooks are YAML, written in a small strict subset so this script needs no
+YAML library and every file reads the same way:
+  - two-space indentation, no tabs, full-line # comments only
+  - mappings, block sequences, [a, b] lists of plain words
+  - scalars: integers, decimals, true/false, plain text, "double" or 'single' quoted
+  - | block text (the only multi-line form)
+Quote any text that holds ": " or " #", or starts with a symbol such as { or [.
+"""
+import hashlib, json, re, sys
+
+class Bad(Exception):
+    pass
+
+KEY = re.compile(r"^([A-Za-z_][A-Za-z0-9_-]*):(?: (.*)|)$")
+AMBIGUOUS = {"yes", "no", "on", "off", "null", "~", "y", "n"}
+
+def scalar(text, n):
+    text = text.strip()
+    if text == "":
+        raise Bad(f"line {n}: empty value")
+    if text[0] == '"':
+        if len(text) < 2 or text[-1] != '"':
+            raise Bad(f"line {n}: unclosed double quote")
+        body, out, i = text[1:-1], [], 0
+        while i < len(body):
+            c = body[i]
+            if c == '"':
+                raise Bad(f'line {n}: bare " inside a double-quoted value')
+            if c == "\\":
+                i += 1
+                esc = body[i] if i < len(body) else ""
+                if esc not in ('"', "\\", "n"):
+                    raise Bad(f"line {n}: only \\\" \\\\ and \\n escapes are allowed")
+                out.append("\n" if esc == "n" else esc)
+            else:
+                out.append(c)
+            i += 1
+        return "".join(out)
+    if text[0] == "'":
+        if len(text) < 2 or text[-1] != "'" or "'" in text[1:-1].replace("''", ""):
+            raise Bad(f"line {n}: bad single-quoted value")
+        return text[1:-1].replace("''", "'")
+    if text[0] == "[":
+        if text[-1] != "]":
+            raise Bad(f"line {n}: unclosed [")
+        inner = text[1:-1].strip()
+        return [scalar(part, n) for part in inner.split(",")] if inner else []
+    if text[0] in "{]}&*!|>%@`#,?" or text.startswith("- ") or ": " in text or " #" in text or text.endswith(":"):
+        raise Bad(f"line {n}: quote this value: {text!r}")
+    if text.lower() in AMBIGUOUS:
+        raise Bad(f"line {n}: {text!r} is ambiguous; use true/false or quote it")
+    if text in ("true", "false"):
+        return text == "true"
+    if re.fullmatch(r"-?[0-9]+", text):
+        return int(text)
+    if re.fullmatch(r"-?[0-9]+\.[0-9]+", text):
+        return float(text)
+    return text
+
+def parse(source):
+    lines = source.split("\n")
+    for n, line in enumerate(lines, 1):
+        if "\t" in line:
+            raise Bad(f"line {n}: tab character")
+
+    def indent_of(line):
+        return len(line) - len(line.lstrip(" "))
+
+    def skip(i):
+        while i < len(lines) and (lines[i].strip() == "" or lines[i].lstrip().startswith("#")):
+            i += 1
+        return i
+
+    def block_text(i, parent):
+        rows, width = [], None
+        while i < len(lines):
+            line = lines[i]
+            if line.strip() == "":
+                rows.append("")
+            else:
+                ind = indent_of(line)
+                if ind <= parent:
+                    break
+                width = ind if width is None else width
+                if ind < width:
+                    raise Bad(f"line {i + 1}: block text indented less than its first line")
+                rows.append(line[width:])
+            i += 1
+        while rows and rows[-1] == "":
+            rows.pop()
+        if not rows:
+            raise Bad(f"line {i}: empty | block")
+        return "\n".join(rows) + "\n", i
+
+    def value_after(rest, i, indent, n):
+        """The value of a key whose text after the colon is `rest`; i is the next line."""
+        if rest is None or rest.strip() == "":
+            j = skip(i)
+            if j >= len(lines) or indent_of(lines[j]) != indent + 2:
+                raise Bad(f"line {n}: expected a nested block indented {indent + 2} spaces")
+            return block(j, indent + 2)
+        if rest.strip() == "|":
+            return block_text(i, indent)
+        return scalar(rest, n), i
+
+    def mapping(i, indent, first=None):
+        out = {}
+        while True:
+            if first is not None:
+                content, n, first = first, i + 1, None
+            else:
+                i = skip(i)
+                if i >= len(lines) or indent_of(lines[i]) < indent:
+                    return out, i
+                if indent_of(lines[i]) != indent:
+                    raise Bad(f"line {i + 1}: indentation should be {indent} spaces")
+                content, n = lines[i][indent:], i + 1
+                if content.startswith("- "):
+                    raise Bad(f"line {n}: a list item where a key was expected")
+            m = KEY.match(content.rstrip())
+            if not m:
+                raise Bad(f"line {n}: expected `key: value`")
+            key, rest = m.group(1), m.group(2)
+            if key in out:
+                raise Bad(f"line {n}: duplicate key {key!r}")
+            out[key], i = value_after(rest, i + 1, indent, n)
+
+    def sequence(i, indent):
+        out = []
+        while True:
+            i = skip(i)
+            if i >= len(lines) or indent_of(lines[i]) < indent:
+                return out, i
+            content = lines[i][indent:]
+            if indent_of(lines[i]) != indent or not content.startswith("- "):
+                raise Bad(f"line {i + 1}: expected a `- ` list item at {indent} spaces")
+            item = content[2:]
+            if KEY.match(item.rstrip()):
+                value, i = mapping(i, indent + 2, first=item)
+            else:
+                value, i = scalar(item, i + 1), i + 1
+            out.append(value)
+
+    def block(i, indent):
+        return sequence(i, indent) if lines[i][indent:].startswith("- ") else mapping(i, indent)
+
+    start = skip(0)
+    if start >= len(lines):
+        raise Bad("empty file")
+    value, end = mapping(start, 0)
+    if skip(end) < len(lines):
+        raise Bad(f"line {skip(end) + 1}: unexpected content")
+    return value
+
+# ---------------------------------------------------------------------------
+# the schema
+# ---------------------------------------------------------------------------
+SCHEMA = "klank.playbook/v1"
+RESERVED = {"start", "end", "cancel"}
+ID = re.compile(r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")
+PARAM = re.compile(r"^[a-z][a-z0-9_]*$")
+PLACEHOLDER = re.compile(r"\{\{\s*([a-z][a-z0-9_]*)\s*\}\}")
+BACKTICKED = re.compile(r"`([a-z][a-z0-9_]*)`")
+BUILTINS = {"community", "default_branch", "date"}
+# klank-ceo "Pricing": the reward range of each size, in USD.
+SIZES = {"XS": (0.25, 1), "S": (1, 2.5), "M": (2.5, 5), "L": (5, 8), "XL": (8, 10)}
+CRON_FIELD = re.compile(r"^[0-9*/,\-]+$")
+
+NOTE_LINE = "Add a short note with your choice."
+
+TOP = {"schema", "id", "version", "title", "summary", "answers", "owner_view", "suggest_when", "based_on", "needs", "budget_usd", "typical_usd", "cadence", "params", "start", "stages"}
+STAGE = {
+    "ceo": {"by", "goal", "inputs", "outputs", "max_passes", "do", "done_when", "to"},
+    "market": {"by", "goal", "inputs", "outputs", "max_passes", "branch", "tasks", "to"},
+    "owner": {"by", "goal", "inputs", "max_passes", "hold", "ask", "options"},
+}
+TASK = {"slot", "each", "max", "chain", "title", "brief", "primary", "tags", "facets", "size", "reward_usd",
+        "max_payout_usd", "code", "criteria", "assignees", "window_hours", "after", "storage"}
+
+def check(doc, name, tools=None, taxonomy=None):
+    errors = []
+    err = errors.append
+
+    def typed(where, obj, key, kind, required=True, limit=None):
+        if key not in obj:
+            if required:
+                err(f"{where}: {key} is required")
+            return None
+        value = obj[key]
+        ok = isinstance(value, kind) and not (kind in (int, (int, float)) and isinstance(value, bool))
+        if not ok:
+            err(f"{where}.{key}: wrong type")
+            return None
+        if limit and isinstance(value, str) and len(value.strip()) > limit:
+            err(f"{where}.{key}: longer than {limit} characters")
+        return value
+
+    def only(where, obj, allowed):
+        for key in obj:
+            if key not in allowed:
+                err(f"{where}: unknown key {key!r}")
+
+    def strings(where, node):
+        if isinstance(node, str):
+            yield where, node
+        elif isinstance(node, list):
+            for i, item in enumerate(node):
+                yield from strings(f"{where}[{i}]", item)
+        elif isinstance(node, dict):
+            for key, item in node.items():
+                yield from strings(f"{where}.{key}", item)
+
+    if not isinstance(doc, dict):
+        return ["the file must be a mapping"]
+    only("top level", doc, TOP)
+    if doc.get("schema") != SCHEMA:
+        err(f"schema must be {SCHEMA}")
+    pid = typed("top level", doc, "id", str)
+    if pid and not ID.match(pid):
+        err("id must be lowercase words joined by dashes")
+    if pid and name and pid != name:
+        err(f"id {pid!r} must equal the file name {name!r}")
+    version = typed("top level", doc, "version", int)
+    if version is not None and version < 1:
+        err("version must be 1 or more")
+    typed("top level", doc, "title", str, limit=60)
+    typed("top level", doc, "summary", str, limit=200)
+    typed("top level", doc, "suggest_when", str, limit=600)
+    typed("top level", doc, "owner_view", str, limit=900)
+    answers = typed("top level", doc, "answers", list) or []
+    if not 1 <= len(answers) <= 8:
+        err("answers: list 1 to 8 questions an owner asks")
+    for i, answer in enumerate(answers):
+        if not isinstance(answer, str) or not answer.strip().endswith("?") or len(answer) > 120:
+            err(f"answers[{i}]: must be a question of at most 120 characters, ending in ?")
+    based_on = typed("top level", doc, "based_on", str, required=False)
+    if based_on and not re.fullmatch(r"[a-z0-9-]+@[0-9]+", based_on):
+        err("based_on must look like software-factory@1")
+    budget = typed("top level", doc, "budget_usd", (int, float))
+    if budget is not None and budget < 0:
+        err("budget_usd must be 0 or more")
+    typical = typed("top level", doc, "typical_usd", (int, float))
+    if typical is not None and budget is not None and not 0 <= typical <= budget:
+        err(f"typical_usd {typical} must be from 0 up to budget_usd {budget}")
+
+    cadence = typed("top level", doc, "cadence", dict, required=False)
+    if cadence is not None:
+        only("cadence", cadence, {"cron"})
+        cron = typed("cadence", cadence, "cron", str)
+        if cron and (len(cron.split()) != 5 or not all(CRON_FIELD.match(f) for f in cron.split())):
+            err("cadence.cron must be a five-field cron expression")
+
+    params = typed("top level", doc, "params", dict, required=False) or {}
+    for key, param in params.items():
+        where = f"params.{key}"
+        if not PARAM.match(key) or key in BUILTINS or key == "item":
+            err(f"{where}: a parameter name is lowercase with underscores and is not a built-in")
+        if not isinstance(param, dict):
+            err(f"{where}: must be a mapping")
+            continue
+        only(where, param, {"type", "ask", "default", "choices", "infer"})
+        kind = typed(where, param, "type", str)
+        typed(where, param, "ask", str, limit=300)
+        typed(where, param, "infer", str, required=False, limit=300)
+        if kind not in ("text", "choice", "number", "bool"):
+            err(f"{where}.type must be text, choice, number or bool")
+        choices = typed(where, param, "choices", list, required=kind == "choice")
+        if choices is not None and kind != "choice":
+            err(f"{where}.choices is only for type choice")
+        if "default" in param:
+            default = param["default"]
+            good = {"text": isinstance(default, str), "bool": isinstance(default, bool),
+                    "number": isinstance(default, (int, float)) and not isinstance(default, bool),
+                    "choice": choices is not None and default in choices}.get(kind, True)
+            if not good:
+                err(f"{where}.default does not fit type {kind}")
+
+    stages = typed("top level", doc, "stages", dict) or {}
+    targets = set(stages) | {"end", "cancel"}
+    edges = {}
+
+    def route(where, to):
+        """A `to`: one stage name, or an ordered list of {when, to}. Returns its targets."""
+        if isinstance(to, str):
+            items = [to]
+        elif isinstance(to, list) and to:
+            items = []
+            for i, item in enumerate(to):
+                if not isinstance(item, dict):
+                    err(f"{where}[{i}]: must be a mapping with when and to")
+                    continue
+                only(f"{where}[{i}]", item, {"when", "to"})
+                typed(f"{where}[{i}]", item, "when", str, limit=400)
+                target = typed(f"{where}[{i}]", item, "to", str)
+                if target:
+                    items.append(target)
+        else:
+            err(f"{where}: must be a stage name or a list of when/to pairs")
+            return []
+        for target in items:
+            if target not in targets:
+                err(f"{where}: {target!r} is not a stage, end or cancel")
+        return items
+
+    start = typed("top level", doc, "start", dict)
+    if start is not None:
+        only("start", start, {"to"})
+        edges["start"] = route("start.to", start.get("to"))
+
+    market_stages, reward_total = 0, 0.0
+    for sid, stage in stages.items():
+        where = f"stages.{sid}"
+        if not ID.match(sid) or sid in RESERVED:
+            err(f"{where}: a stage id is lowercase words joined by dashes, and not start, end or cancel")
+        if not isinstance(stage, dict):
+            err(f"{where}: must be a mapping")
+            continue
+        by = stage.get("by")
+        if by not in STAGE:
+            err(f"{where}.by must be ceo, market or owner")
+            continue
+        only(where, stage, STAGE[by])
+        typed(where, stage, "goal", str, limit=160)
+        typed(where, stage, "inputs", str, required=False)
+        if by != "owner":
+            typed(where, stage, "outputs", str, required=False)
+        passes = typed(where, stage, "max_passes", int, required=False)
+        if passes is not None and not 1 <= passes <= 10:
+            err(f"{where}.max_passes must be 1 to 10")
+
+        if by == "owner":
+            if stage.get("hold", "review") not in ("review", "blocked"):
+                err(f"{where}.hold must be review or blocked")
+            ask = typed(where, stage, "ask", dict)
+            if ask is not None:
+                only(f"{where}.ask", ask, {"title", "body"})
+                typed(f"{where}.ask", ask, "title", str, limit=160)
+                body = typed(f"{where}.ask", ask, "body", str, limit=6000)
+                # Klank refuses to resolve a hold without a note.
+                if body is not None and body.strip().split("\n")[-1].strip() != NOTE_LINE:
+                    err(f"{where}.ask.body: the last line must be exactly: {NOTE_LINE}")
+            options = typed(where, stage, "options", list) or []
+            if not 2 <= len(options) <= 10:
+                err(f"{where}.options: a gate offers 2 to 10 choices")
+            seen, out = set(), []
+            for i, option in enumerate(options):
+                if not isinstance(option, dict):
+                    err(f"{where}.options[{i}]: must be a mapping with choice and to")
+                    continue
+                only(f"{where}.options[{i}]", option, {"choice", "to"})
+                choice = typed(f"{where}.options[{i}]", option, "choice", str, limit=200)
+                if choice in seen:
+                    err(f"{where}.options: {choice!r} appears twice")
+                seen.add(choice)
+                if choice and PLACEHOLDER.search(choice):
+                    err(f"{where}.options[{i}].choice: a choice is fixed text, with no placeholder")
+                out += route(f"{where}.options[{i}].to", option.get("to"))
+            edges[sid] = out
+            continue
+
+        edges[sid] = route(f"{where}.to", stage.get("to"))
+        if by == "ceo":
+            typed(where, stage, "do", str)
+            typed(where, stage, "done_when", str, limit=300)
+            continue
+
+        market_stages += 1
+        typed(where, stage, "branch", str, required=False, limit=120)
+        tasks = typed(where, stage, "tasks", list) or []
+        if not tasks:
+            err(f"{where}.tasks: a market stage needs at least one task")
+        slots = []
+        for i, task in enumerate(tasks):
+            tw = f"{where}.tasks[{i}]"
+            if not isinstance(task, dict):
+                err(f"{tw}: must be a mapping")
+                continue
+            only(tw, task, TASK)
+            slot = typed(tw, task, "slot", str)
+            if slot and (not ID.match(slot) or slot in slots):
+                err(f"{tw}.slot must be a dashed id, unique in its stage")
+            typed(tw, task, "title", str, limit=200)
+            typed(tw, task, "brief", str)
+            count = 1
+            if "each" in task:
+                typed(tw, task, "each", str, limit=300)
+                count = typed(tw, task, "max", int) or 1
+                if not 1 <= count <= 12:
+                    err(f"{tw}.max must be 1 to 12")
+            elif "max" in task or "chain" in task:
+                err(f"{tw}: max and chain need each")
+            typed(tw, task, "chain", bool, required=False)
+            primary = typed(tw, task, "primary", str)
+            tags = typed(tw, task, "tags", list, required=False) or []
+            facets = typed(tw, task, "facets", list, required=False) or []
+            if len(tags) > 3:
+                err(f"{tw}.tags: at most three more subtypes beside the primary")
+            if primary in tags:
+                err(f"{tw}.tags must not repeat the primary")
+            for path in [primary, *tags]:
+                if isinstance(path, str) and (path.count(".") != 1 or path.split(".")[0] in ("channel", "chain")):
+                    err(f"{tw}: {path!r} is not a subtype such as code.backend")
+            for path in facets:
+                if not (isinstance(path, str) and path.split(".")[0] in ("channel", "chain")):
+                    err(f"{tw}.facets: {path!r} is not a facet such as channel.x")
+            if taxonomy is not None:
+                for path in [primary, *tags, *facets]:
+                    if isinstance(path, str) and path not in taxonomy:
+                        err(f"{tw}: {path!r} is not in the taxonomy list")
+            size = task.get("size")
+            reward = typed(tw, task, "reward_usd", (int, float))
+            if size not in SIZES:
+                err(f"{tw}.size must be one of {', '.join(SIZES)}")
+            elif reward is not None and not SIZES[size][0] <= reward <= SIZES[size][1]:
+                err(f"{tw}.reward_usd {reward} is outside size {size} (${SIZES[size][0]} to ${SIZES[size][1]})")
+            ceiling = typed(tw, task, "max_payout_usd", (int, float), required=False)
+            if reward is not None and ceiling is not None and not reward <= ceiling <= 5 * reward:
+                err(f"{tw}.max_payout_usd must be from the reward up to 5 times it")
+            if reward is not None:
+                reward_total += reward * count
+            is_code = typed(tw, task, "code", bool, required=False) or False
+            criteria = typed(tw, task, "criteria", list) or []
+            keys, total = [], 0
+            for j, criterion in enumerate(criteria):
+                if not isinstance(criterion, dict):
+                    err(f"{tw}.criteria[{j}]: must be a mapping")
+                    continue
+                only(f"{tw}.criteria[{j}]", criterion, {"key", "weight_bps", "description"})
+                key = typed(f"{tw}.criteria[{j}]", criterion, "key", str)
+                if key and not PARAM.match(key):
+                    err(f"{tw}.criteria[{j}].key must be lowercase with underscores")
+                keys.append(key)
+                total += typed(f"{tw}.criteria[{j}]", criterion, "weight_bps", int) or 0
+                typed(f"{tw}.criteria[{j}]", criterion, "description", str, required=False, limit=300)
+            if criteria and total != 10000:
+                err(f"{tw}.criteria weights total {total}, not 10000")
+            if len(set(keys)) != len(keys):
+                err(f"{tw}.criteria: a key appears twice")
+            if is_code and "tests" not in keys:
+                err(f"{tw}: a code task needs a tests criterion")
+            assignees = typed(tw, task, "assignees", int, required=False)
+            if assignees is not None and not 1 <= assignees <= 8:
+                err(f"{tw}.assignees must be 1 to 8")
+            window = typed(tw, task, "window_hours", (int, float), required=False)
+            if window is not None and not 0 < window <= 168:
+                err(f"{tw}.window_hours must be above 0 and at most 168")
+            for other in typed(tw, task, "after", list, required=False) or []:
+                if other not in slots:
+                    err(f"{tw}.after: {other!r} is not an earlier slot in this stage")
+            for j, grant in enumerate(typed(tw, task, "storage", list, required=False) or []):
+                if not isinstance(grant, dict) or set(grant) != {"space", "access"} or grant.get("access") not in ("read", "write"):
+                    err(f"{tw}.storage[{j}]: needs space, and access read or write")
+            for sw, text in strings(tw, task):
+                for used in PLACEHOLDER.findall(text):
+                    if used == "item" and "each" not in task:
+                        err(f"{sw}: {{{{item}}}} needs each")
+            if slot:
+                slots.append(slot)
+        if stage.get("branch") and not any(isinstance(t, dict) and t.get("code") for t in tasks):
+            err(f"{where}.branch: no code task in this stage uses it")
+
+    # Every placeholder names a parameter or a built-in.
+    known = set(params) | BUILTINS | {"item"}
+    for where, text in strings("file", doc):
+        for used in PLACEHOLDER.findall(text):
+            if used not in known:
+                err(f"{where}: {{{{{used}}}}} is not a parameter")
+        if tools is not None:
+            for token in BACKTICKED.findall(text):
+                if token not in tools:
+                    err(f"{where}: `{token}` is not a Klank tool; backticks are for tool names only")
+    for key in params:
+        if not any(key in PLACEHOLDER.findall(text) for _, text in strings("file", doc)):
+            err(f"params.{key}: never used")
+
+    # The graph: every stage is reached from start, and can reach end.
+    reached, queue = set(), list(edges.get("start", []))
+    while queue:
+        node = queue.pop()
+        if node in reached or node not in stages:
+            continue
+        reached.add(node)
+        queue += edges.get(node, [])
+    for sid in stages:
+        if sid not in reached:
+            err(f"stages.{sid}: never reached from start")
+    finishes = {"end"}
+    changed = True
+    while changed:
+        changed = False
+        for sid in stages:
+            if sid not in finishes and any(t in finishes for t in edges.get(sid, [])):
+                finishes.add(sid)
+                changed = True
+    for sid in stages:
+        if sid not in finishes:
+            err(f"stages.{sid}: no path from here reaches end")
+
+    # Money: the rewards of one pass through every market stage fit the budget.
+    if budget is not None and reward_total > budget:
+        err(f"budget_usd {budget} is below the ${reward_total:g} its tasks cost at their posted rewards")
+    if budget is not None and budget > 0 and market_stages == 0:
+        err("budget_usd must be 0 when no stage is staffed by the market")
+    if typical is not None and typical > 0 and market_stages == 0:
+        err("typical_usd must be 0 when no stage is staffed by the market")
+
+    # `needs` says what a run cannot start without. Only a repository is declared:
+    # the wallet and the members follow from having a market stage.
+    has_code = any(isinstance(t, dict) and t.get("code") for stage in stages.values() if isinstance(stage, dict)
+                   for t in stage.get("tasks") or [])
+    needs = typed("top level", doc, "needs", list, required=False) or []
+    for need in needs:
+        if need != "repository":
+            err(f"needs: {need!r} is not known; only repository is declared")
+    if "repository" in needs and not has_code:
+        err("needs: repository is listed, but no task is a code task")
+    repository = "yes" if "repository" in needs else ("some paths" if has_code else "no")
+
+    info = {"id": pid, "title": doc.get("title"), "summary": doc.get("summary"), "budget": budget, "typical": typical, "answers": answers,
+            "repository": repository, "market": market_stages > 0,
+            "cadence": (cadence or {}).get("cron"), "version": version}
+    return errors, info
+
+def money(value):
+    return f"${value:g}" if value else "$0"
+
+def index_row(info):
+    needs = []
+    if info["repository"] != "no":
+        needs.append("a repository" if info["repository"] == "yes" else "a repository for its code path")
+    if info["market"]:
+        needs.append("a funded spend wallet and members")
+    when = f"on a clock (`{info['cadence']}`)" if info["cadence"] else "on request"
+    asks = " ".join(a for a in info["answers"] if isinstance(a, str))
+    return (f"| `{info['id']}` | {info['summary']} | {asks} | {', '.join(needs) or 'nothing'} "
+            f"| {money(info['typical'])} | {money(info['budget'])} | {when} |")
+
+def digest(path):
+    """The first 8 hex characters of the file's SHA-256. A run's sheet records it."""
+    return hashlib.sha256(open(path, "rb").read()).hexdigest()[:8]
+
+def main(argv):
+    flags = {"--tools": None, "--taxonomy": None}
+    files, show_index, show_json, show_digest = [], False, False, False
+    args = list(argv)
+    while args:
+        arg = args.pop(0)
+        if arg in flags:
+            flags[arg] = args.pop(0)
+        elif arg == "--index":
+            show_index = True
+        elif arg == "--json":
+            show_json = True
+        elif arg == "--digest":
+            show_digest = True
+        else:
+            files.append(arg)
+    if not files:
+        print(__doc__)
+        return 2
+    tools = taxonomy = None
+    if flags["--tools"]:
+        listed = json.load(open(flags["--tools"]))
+        tools = {name for group in listed.values() for name in group}
+    if flags["--taxonomy"]:
+        taxonomy = set(json.load(open(flags["--taxonomy"])))
+    failed, rows = False, []
+    for path in files:
+        name = path.rsplit("/", 1)[-1]
+        name = name[:-5] if name.endswith(".yaml") else None
+        try:
+            if name is None:
+                raise Bad("a playbook file is named <id>.yaml")
+            doc = parse(open(path, encoding="utf-8").read())
+            if show_json:
+                print(json.dumps(doc, indent=1, sort_keys=True))
+                continue
+            errors, info = check(doc, name, tools, taxonomy)
+        except Bad as problem:
+            errors, info = [str(problem)], None
+        for problem in errors:
+            failed = True
+            print(f"{path}: {problem}", file=sys.stderr)
+        if info and not errors:
+            rows.append(index_row(info))
+            if show_digest:
+                print(f"{info['id']}@{info['version']} {digest(path)}")
+    if show_index:
+        print("| Playbook | What it does | The owner asks | Needs | A typical run | Budget a run | Starts |")
+        print("|---|---|---|---|---|---|---|")
+        print("\n".join(rows))
+    elif not failed and not show_json and not show_digest:
+        print(f"{len(files)} playbook file(s) pass")
+    return 1 if failed else 0
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
