@@ -101,9 +101,8 @@ stages:
       body: |
         The calendar is below and pinned in the project channel.
         Approving posts two tasks, about $4 in rewards. If you would
-        rather not approve each week, say so in the note and I will stop
+        rather not approve each week, say so and I will stop
         asking.
-        Add a short note with your choice.
     options:
       - choice: Approve
         to: produce

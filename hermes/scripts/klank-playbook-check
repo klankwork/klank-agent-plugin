@@ -4,7 +4,6 @@
   klank-playbook-check FILE...                 check each file, exit 1 on any error
   klank-playbook-check --index FILE...         also print the index table rows
   klank-playbook-check --json FILE             print the parsed file as JSON
-  klank-playbook-check --digest FILE...        print id@version and the short content digest
   --tools test/tool-names.json                 backticked names must be Klank tools
   --taxonomy test/taxonomy-paths.json          subtype and facet paths must exist
 
@@ -16,7 +15,7 @@ YAML library and every file reads the same way:
   - | block text (the only multi-line form)
 Quote any text that holds ": " or " #", or starts with a symbol such as { or [.
 """
-import hashlib, json, re, sys
+import json, re, sys
 
 class Bad(Exception):
     pass
@@ -176,13 +175,11 @@ BUILTINS = {"community", "default_branch", "date"}
 SIZES = {"XS": (0.25, 1), "S": (1, 2.5), "M": (2.5, 5), "L": (5, 8), "XL": (8, 10)}
 CRON_FIELD = re.compile(r"^[0-9*/,\-]+$")
 
-NOTE_LINE = "Add a short note with your choice."
-
 TOP = {"schema", "id", "version", "title", "summary", "answers", "owner_view", "suggest_when", "based_on", "needs", "budget_usd", "typical_usd", "cadence", "params", "start", "stages"}
 STAGE = {
     "ceo": {"by", "goal", "inputs", "outputs", "max_passes", "do", "done_when", "to"},
     "market": {"by", "goal", "inputs", "outputs", "max_passes", "branch", "tasks", "to"},
-    "owner": {"by", "goal", "inputs", "max_passes", "hold", "ask", "options"},
+    "owner": {"by", "goal", "inputs", "max_passes", "ask", "options"},
 }
 TASK = {"slot", "each", "max", "chain", "title", "brief", "primary", "tags", "facets", "size", "reward_usd",
         "max_payout_usd", "code", "criteria", "assignees", "window_hours", "after", "storage"}
@@ -339,16 +336,11 @@ def check(doc, name, tools=None, taxonomy=None):
             err(f"{where}.max_passes must be 1 to 10")
 
         if by == "owner":
-            if stage.get("hold", "review") not in ("review", "blocked"):
-                err(f"{where}.hold must be review or blocked")
             ask = typed(where, stage, "ask", dict)
             if ask is not None:
                 only(f"{where}.ask", ask, {"title", "body"})
                 typed(f"{where}.ask", ask, "title", str, limit=160)
-                body = typed(f"{where}.ask", ask, "body", str, limit=6000)
-                # Klank refuses to resolve a hold without a note.
-                if body is not None and body.strip().split("\n")[-1].strip() != NOTE_LINE:
-                    err(f"{where}.ask.body: the last line must be exactly: {NOTE_LINE}")
+                typed(f"{where}.ask", ask, "body", str, limit=6000)
             options = typed(where, stage, "options", list) or []
             if not 2 <= len(options) <= 10:
                 err(f"{where}.options: a gate offers 2 to 10 choices")
@@ -545,13 +537,9 @@ def index_row(info):
     return (f"| `{info['id']}` | {info['summary']} | {asks} | {', '.join(needs) or 'nothing'} "
             f"| {money(info['typical'])} | {money(info['budget'])} | {when} |")
 
-def digest(path):
-    """The first 8 hex characters of the file's SHA-256. A run's sheet records it."""
-    return hashlib.sha256(open(path, "rb").read()).hexdigest()[:8]
-
 def main(argv):
     flags = {"--tools": None, "--taxonomy": None}
-    files, show_index, show_json, show_digest = [], False, False, False
+    files, show_index, show_json = [], False, False
     args = list(argv)
     while args:
         arg = args.pop(0)
@@ -561,8 +549,6 @@ def main(argv):
             show_index = True
         elif arg == "--json":
             show_json = True
-        elif arg == "--digest":
-            show_digest = True
         else:
             files.append(arg)
     if not files:
@@ -593,13 +579,11 @@ def main(argv):
             print(f"{path}: {problem}", file=sys.stderr)
         if info and not errors:
             rows.append(index_row(info))
-            if show_digest:
-                print(f"{info['id']}@{info['version']} {digest(path)}")
     if show_index:
         print("| Playbook | What it does | The owner asks | Needs | A typical run | Budget a run | Starts |")
         print("|---|---|---|---|---|---|---|")
         print("\n".join(rows))
-    elif not failed and not show_json and not show_digest:
+    elif not failed and not show_json:
         print(f"{len(files)} playbook file(s) pass")
     return 1 if failed else 0
 

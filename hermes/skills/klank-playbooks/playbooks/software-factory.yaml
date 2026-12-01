@@ -95,17 +95,15 @@ stages:
 
   clarify:
     by: owner
-    hold: blocked
     goal: Get the missing decision from the owner.
     ask:
       title: "Before we build {{slug}}: one question"
       body: |
         I read the request and the code. I can't start until this is
         settled. My question and the options I see are below. Answer in
-        the note.
-        Add a short note with your choice.
+        your reply.
     options:
-      - choice: Answered in the note
+      - choice: Answered
         to: intake
       - choice: Drop it
         to: cancel
@@ -150,7 +148,7 @@ stages:
   spec:
     by: ceo
     goal: Write the spec and cut the work into ordered, task-sized slices.
-    inputs: What intake found, and the owner's note when the spec was sent back.
+    inputs: What intake found, and the owner's answer when the spec was sent back.
     outputs: docs/specs/{{slug}}.md on the default branch, and the slice list in the sheet.
     max_passes: 4
     done_when: docs/specs/{{slug}}.md is on the default branch, the branch feat/{{slug}} exists, and the sheet lists the slices and the price.
@@ -176,7 +174,6 @@ stages:
         The spec is at docs/specs/{{slug}}.md. Below are its slices, in
         order, and what the build costs at the posted rewards. Approving
         posts the tasks. Nothing lands on the default branch yet.
-        Add a short note with your choice.
     options:
       - choice: Approve
         to: build
@@ -286,7 +283,6 @@ stages:
         Every slice is merged into feat/{{slug}} and the full suite passes.
         Below is what changed, what it cost, and how to try it. Landing
         moves the default branch to this work.
-        Add a short note with your choice.
     options:
       - choice: Land it
         to: land
@@ -308,7 +304,6 @@ stages:
 
   stuck:
     by: owner
-    hold: blocked
     goal: Decide what to do when the market did not deliver.
     ask:
       title: "{{slug}} is stuck"
@@ -316,7 +311,6 @@ stages:
         A task ended with no award and I don't think a third try with the
         same brief will work. Below is what was submitted, why none of it
         was good enough, and what has been paid so far.
-        Add a short note with your choice.
     options:
       - choice: Rethink it
         to: intake

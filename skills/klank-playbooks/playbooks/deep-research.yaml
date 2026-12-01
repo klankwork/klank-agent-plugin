@@ -201,8 +201,7 @@ stages:
       body: |
         The answer, in three sentences, is below, with a link to the full
         report and what it cost. To dig deeper, say what is missing in
-        the note. A second round costs about the same again.
-        Add a short note with your choice.
+        your reply. A second round costs about the same again.
     options:
       - choice: Accept
         to: end
@@ -224,14 +223,12 @@ stages:
 
   stuck:
     by: owner
-    hold: blocked
     goal: Decide what to do when the market did not deliver.
     ask:
       title: "Research is stuck: {{slug}}"
       body: |
         A task ended with no award. Below is what was submitted, why none
         of it was good enough, and what has been paid so far.
-        Add a short note with your choice.
     options:
       - choice: Reframe the question
         to: frame

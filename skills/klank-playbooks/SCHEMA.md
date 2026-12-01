@@ -22,7 +22,7 @@ every file reads the same way.
 |---|---|---|---|
 | `schema` | text | R | Always `klank.playbook/v1` |
 | `id` | dashed id | R | Equals the file name. Lowercase words joined by dashes |
-| `version` | integer ≥ 1 | R | Raise it on any change. A run records the version and the file's digest it started on (see "Versions") |
+| `version` | integer ≥ 1 | R | Raise it on any change. A run records the version it started on (see "Versions") |
 | `title` | text ≤ 60 | R | The name the owner sees. Starts the project title of every run |
 | `summary` | text ≤ 200 | R | One line for the index |
 | `answers` | list, 1 to 8 | R | Questions an owner asks that this playbook answers, each ≤ 120 characters and ending in `?`. Shown in the index |
@@ -89,9 +89,8 @@ reserved. `by` decides which other keys apply.
 | `tasks` | list, 1 or more | – | R | – | Task templates (below) |
 | `branch` | text ≤ 120 | – | O | – | The branch this stage's code tasks target. Omitted: the default branch |
 | `to` | route | R | R | – | Where to go next |
-| `hold` | `review` or `blocked` | – | – | O | The hold's kind. Default `review` |
-| `ask` | mapping | – | – | R | `title` (≤ 160) and `body` (≤ 6,000): the question. The body's last line is exactly `Add a short note with your choice.`, because Klank refuses to resolve a hold without a note |
-| `options` | list, 2 to 10 | – | – | R | Each `{choice, to}`. `choice` is fixed text ≤ 200, unique in the stage, sent to Klank as a hold option. `to` is a target |
+| `ask` | mapping | – | – | R | `title` (≤ 160) and `body` (≤ 6,000): the question the CEO asks the owner |
+| `options` | list, 2 to 10 | – | – | R | Each `{choice, to}`. `choice` is fixed text ≤ 200, unique in the stage, offered to the owner word for word. `to` is a target |
 
 ## A task template (`stages.<id>.tasks[]`)
 
@@ -132,10 +131,10 @@ reserved. `by` decides which other keys apply.
 
 ## Versions
 
-`klank-playbook-check --digest <file>` prints `id@version` and the first 8
-characters of the file's SHA-256. A run's sheet records all three. When the
-file's version or digest no longer matches the sheet, the CEO finishes the
-current stage and asks the owner whether to continue on the new version.
+A run's sheet records the playbook's `id@version`. When the file's version
+no longer matches the sheet, the CEO finishes the current stage and asks the
+owner whether to continue on the new version. So any change to a released
+playbook raises its version.
 
 One rule the script can't check, because it sees one file and no history.
 Reviewers of a change to a library playbook enforce it:

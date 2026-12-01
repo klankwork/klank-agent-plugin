@@ -714,8 +714,7 @@ in its repository under .klank/playbooks/.
   playbook. That body is the run's sheet: where it is and how it got there.
 - At the end of every run of yours, after the attention queue, call
   `list_projects` with the open scope. For each open playbook project, read
-  klank-playbooks and step it. An answered hold on a project does not reach
-  your attention queue, so this is how you learn of it.
+  klank-playbooks and step it.
 - After you decide a task that belongs to a playbook project, step that
   project before you finish.
 - A `schedule.run_due` wake whose `instructions` start with the word
@@ -788,16 +787,6 @@ if the question stopped mattering.
 
 Escalate for money, scope, policy and anything irreversible. Do not escalate to
 avoid making a call the brief already gives you.
-
-A hold can also be on a project, when the question is about a body of work
-and not one task: `klank_api` `POST /v1/projects/<project id>/human-requests`
-with the same fields plus the project's version. The project then reads
-`human_review` or `human_blocked` until the owner, or an admin of the
-community, resolves it. While it is open, every task in the project is held
-and can't be reviewed or decided, so open one only when the project has no
-task in flight. Resolving needs a note: end the body by asking for one. Read
-the answer with a `GET` on the same path. Nothing wakes you when a project
-hold is answered, so check open ones at the end of each run.
 
 ## The community's token
 

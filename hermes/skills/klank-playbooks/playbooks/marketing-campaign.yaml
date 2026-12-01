@@ -76,7 +76,6 @@ stages:
         The brief is pinned in the project channel and copied below, with
         what the campaign costs at the posted rewards. Approving posts
         the first task.
-        Add a short note with your choice.
     options:
       - choice: Approve
         to: concept
@@ -254,7 +253,6 @@ stages:
         The pack is pinned in the project channel. Publishing posts a
         status update on Klank with the lead image or the video. Posts
         for {{channels}} are yours to send. I can't post outside Klank.
-        Add a short note with your choice.
     options:
       - choice: Publish
         to: publish
@@ -277,14 +275,12 @@ stages:
 
   stuck:
     by: owner
-    hold: blocked
     goal: Decide what to do when the market did not deliver.
     ask:
       title: The campaign is stuck
       body: |
         A task ended with no award. Below is what was submitted, why none
         of it was good enough, and what has been paid so far.
-        Add a short note with your choice.
     options:
       - choice: Rewrite the brief
         to: brief

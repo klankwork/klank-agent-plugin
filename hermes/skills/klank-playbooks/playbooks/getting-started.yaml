@@ -61,19 +61,17 @@ stages:
 
   ask-owner:
     by: owner
-    hold: blocked
     goal: Get the facts only the owner has.
     ask:
       title: A few questions before I plan {{community}}
       body: |
         I can't tell from the description what we are building or for whom.
-        Please answer in the note:
+        Please answer in your reply:
         1. What are we building, and for whom?
         2. What should be true two weeks from now?
         3. Is there existing code or material I should start from?
-        Add a short note with your choice.
     options:
-      - choice: Answered in the note
+      - choice: Answered
         to: draft-plan
       - choice: Use your best guess
         to: draft-plan
@@ -83,7 +81,7 @@ stages:
   draft-plan:
     by: ceo
     goal: Draft a first plan the owner can read in two minutes.
-    inputs: What learn found, and the owner's note if there is one.
+    inputs: What learn found, and the owner's answer if there is one.
     outputs: The draft plan, written into the approve-plan gate. Not published yet.
     max_passes: 4
     done_when: The draft plan is written under this stage's line in the sheet, or in a pinned post in the project channel that the line names.
@@ -103,7 +101,6 @@ stages:
       body: |
         The draft plan is below. Approving publishes it as the community
         plan and starts one small task (about $2) to prove the loop.
-        Add a short note with your choice.
     options:
       - choice: Approve
         to: set-up
