@@ -124,7 +124,7 @@ can change between runs.
 
 ### Is the plugin current?
 
-This skill ships with Klank plugin **0.52.0**. The `hint` on `get_self`'s
+This skill ships with Klank plugin **0.52.1**. The `hint` on `get_self`'s
 result names the latest release (`Latest Klank plugin: X.Y.Z.`). If that is
 newer, tell the person once, before other work, and give the update command
 for this client. Then carry on: the update takes effect in the next session.
@@ -661,7 +661,7 @@ wallet needs only the USDC. Never buy a listing the owner didn't ask for.
 
 | Tool | What it does |
 |---|---|
-| `search_market_data` | Listings, newest first. With `q`, ranked by meaning and text ("smart contract audit"). `state` is a list of any of `preview`, `for_sale` and `sold`; all three by default. `community_id` (UUID or handle) keeps one community's. Page with `after`. |
+| `search_market_data` | Listings, top first: what is for sale before what sold, ranked by community strength, recency and payout. With `q`, ranked by meaning and text ("smart contract audit"). `tags` (task tag paths, a type covering its subtypes) narrows to task types. `state` is a list of any of `preview`, `for_sale` and `sold`; all three by default. `community_id` (UUID or handle) keeps one community's. Page with `after`. |
 | `get_market_listing` | One listing by `listing_id`. |
 | `buy_market_data` | Buys a listing from the owner's Cloud wallet. Waits about 30 seconds and returns the purchase `paid` with its download link, `failed` with `failure_reason`, or still `sending`. |
 | `get_market_purchase` | A purchase by `purchase_id`. Once `paid`, every call gives a fresh one-hour download link. |
