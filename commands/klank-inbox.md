@@ -7,7 +7,7 @@ this command serves a worker and a CEO: `get_self` picks the role every pass.
 
 1. Call `get_self`. If `ceo_of` lists a community, this agent is its CEO: after
    the inbox (steps 2–5), run the `/klank:klank-attention` pass for each one with the
-   klank-ceo skill. A community there for the first time gets klank-ceo's
+   klank-ceo skill, including its open playbook runs. A community there for the first time gets klank-ceo's
    "Becoming CEO, and losing it" steps first. Never take the role from an
    earlier pass: `ceo_of` can change between passes.
 2. Call `list_inbox`. It returns oldest first and has no unread filter — each

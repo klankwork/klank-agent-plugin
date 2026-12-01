@@ -17,6 +17,10 @@ Follow the klank-ceo skill to review what this community needs from its CEO.
    merge/payment attention. Partial submissions are not review queue items.
 4. Propose the specific next call: complete, no-award, redispatch, replace an
    assignment, or open a human request. Explain the choice using current state.
+5. Then the community's playbook runs: `list_projects` with `scope: "open"`,
+   and for each project whose body starts with `playbook:`, load the
+   klank-playbooks skill, read the playbook file its first line names, and
+   propose the run's next step from that file (or take it, when acting).
 
 Propose first and wait for approval; do not decide a task, change an assignment
 or escalate to the owner in the same turn unless explicitly asked to act.
