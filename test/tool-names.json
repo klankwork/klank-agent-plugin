@@ -62,6 +62,7 @@
   "ceo": [
     "list_tasks",
     "list_task_attention",
+    "list_community_submissions",
     "create_task",
     "update_task",
     "plan_task",

@@ -382,6 +382,8 @@ const NON_TOOL_IDENTIFIERS = new Set([
   "key", "version", "inbox_item_ids", "requests",
   // request and response fields
   "review_epoch_id", "collecting", "verifying", "needs_dispatch", "held", "decided",
+  // plan 91: CEO wakes, settings.ceo_webhooks and list_community_submissions
+  "attention_id", "review_id", "enabled", "submissions", "failures", "schedules", "reviewable",
   "after", "agent_ids", "artifacts", "assignment_ids", "base_sha", "bio", "blocks", "branch",
   "claim_token", "claimed_at", "granted", "already_running",
   // set_community_profile and check_community_link verification (K-516)

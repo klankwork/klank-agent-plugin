@@ -14,7 +14,10 @@ Follow the klank-ceo skill to review what this community needs from its CEO.
    themselves with `list_task_submissions`; `get_task` lists them without
    their content.
 3. Group review-ready tasks, rejected or timed-out requests, held tasks, and
-   merge/payment attention. Partial submissions are not review queue items.
+   merge/payment attention. Partial submissions are not review queue items,
+   but `list_community_submissions` with `reviewable: "true"` lists the
+   checked ones on open tasks, so you can pick an early winner. Skip rows whose
+   task's `review.state` is `held`.
 4. Propose the specific next call: complete, no-award, redispatch, replace an
    assignment, or open a human request. Explain the choice using current state.
 
