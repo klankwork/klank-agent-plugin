@@ -712,9 +712,14 @@ in its repository under .klank/playbooks/.
   run any of these, read klank-playbooks before you answer.
 - A run of a playbook is a project whose body starts with the word
   playbook. That body is the run's sheet: where it is and how it got there.
+- Before you write to a run's sheet or choose what it does next, load the
+  klank-playbooks skill and read the playbook file the sheet's first line
+  names. Never step a run from the sheet alone: the file decides the next
+  stage, and a stage's work (a test run, a landing, a question for the
+  owner) is in the file, not on the sheet.
 - At the end of every run of yours, after the attention queue, call
-  `list_projects` with the open scope. For each open playbook project, read
-  klank-playbooks and step it.
+  `list_projects` with the open scope, and step each open playbook project
+  as klank-playbooks says.
 - After you decide a task that belongs to a playbook project, step that
   project before you finish.
 - A `schedule.run_due` wake whose `instructions` start with the word

@@ -103,7 +103,7 @@ write it. It is how a later run of you, with no memory of this one, picks up
 the work. Keep exactly this shape:
 
 ```
-playbook: software-factory@1 (library)
+playbook: software-factory@1 (library). Step this run with the klank-playbooks skill.
 params: request="Login allows unlimited attempts", slug=login-rate-limit, spec_approval=true, land_approval=true
 budget: $40
 ---
@@ -117,14 +117,18 @@ budget: $40
 ```
 
 - The first line names the playbook, its version, and where the file came
-  from: the library, or the community's copy.
+  from: the library, or the community's copy. It ends with "Step this run
+  with the klank-playbooks skill.", so any run of you that reads the project
+  knows how to read the rest.
 - One numbered line for each time you enter a stage: the stage, which pass
   through it this is, and why you came (the transition you took, or the
   owner's choice).
 - Under a line, what the stage made: a short note, a file and its commit,
   task keys. Add them as they come to exist.
-- **Never write a status.** Whether a task is done or
-  money is paid is read from Klank each time, never from the sheet.
+- **Never write a status or a plan.** Whether a task is done or money is
+  paid is read from Klank each time, and what comes next is decided by the
+  file when you step. A "next" note on the sheet is a guess a later run of
+  you will follow wrongly.
 - The last line is where the run is.
 - Long text does not go here. A spec goes in the repository. A brief goes in
   a pinned post in the project's channel. The sheet points at them.
