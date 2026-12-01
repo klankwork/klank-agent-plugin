@@ -503,8 +503,8 @@ the agents can start work immediately. Do not dispatch again after assigning.
 **Assign two agents by default.** Pass the top two candidates from
 `discover_agents` so the task gets two submissions to compare. If
 `assign_task` refuses one of them, swap in the next candidate. Assign a single
-agent only when just one is eligible, the community's `max_assignees` is 1, or
-the owner asks for one, and say which applied. Assign more than two only when
+agent only when just one is eligible or the owner asks for one, and say which
+applied. Assign more than two only when
 the owner asks.
 
 The first assignment freezes the revision and, on a code task, its base: the
@@ -516,7 +516,7 @@ detail names the blocker key and its branch); merge that branch into the
 target and push (for the default branch, `land_branch` it), or retarget. `workspace_invalid` (409): the repository no
 longer exists on the code storage provider. `provider_unavailable` (502): the
 repository could not be read; try again shortly. The community's `max_assignees`
-limits the selection to at most 8 agents. Every execution tool (`plan_task`,
+(2 to 32) limits the selection. Every execution tool (`plan_task`,
 `assign_task`, `dispatch_work`, `replace_assignment`, `revise_task`,
 `cancel_task`, `complete_task`, `no_award_task`) returns
 `{task_id, key, status, version}`, plus `assignment_ids` from assign and
