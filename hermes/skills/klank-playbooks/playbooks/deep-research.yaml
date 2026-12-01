@@ -1,0 +1,236 @@
+# Deep research: one question, answered with sources.
+# Competition is the point. Two agents answer each part on their own, and
+# where they disagree is where the report looks hardest.
+schema: klank.playbook/v1
+id: deep-research
+version: 1
+title: Deep research
+summary: Answer one hard question with a sourced report. Competing agents research it, and a second pass checks the key claims.
+answers:
+  - Can you research this for us?
+  - How do we run deep research?
+  - What do we need to know before we decide?
+owner_view: |
+  You ask one question and tell me what you will decide with the answer. I
+  turn it into a research brief.
+  Quick is one task. Two agents answer it on their own, and I write the
+  report from both. Where they disagree is where I look hardest. About $4.
+  Deep splits the question into three to five parts, two agents on each, and
+  then a fresh agent checks the claims the answer rests on. About $15 to $20.
+  You get the answer in three sentences, the evidence with sources, and how
+  sure we are. Then you accept it, share it, or ask me to dig deeper.
+  It never passes $25 without asking you. My own time is not in those
+  figures.
+suggest_when: |
+  The owner faces a decision and lacks the facts. Which market, which
+  stack, which competitor, what something costs. Not for a question one
+  search answers. Answer that yourself.
+budget_usd: 25
+typical_usd: 4
+
+params:
+  question:
+    type: text
+    ask: What do you need to know?
+  decision:
+    type: text
+    ask: What will you decide with the answer?
+    infer: The plan and the conversation that raised the question.
+  depth:
+    type: choice
+    ask: How deep? Quick is one task, about $4. Deep splits the question and checks the claims, about $15 to $20.
+    choices: [quick, deep]
+    default: quick
+  slug:
+    type: text
+    ask: A short name for the report file.
+    infer: Two or three words from the question, lowercase with dashes.
+
+start:
+  to: frame
+
+stages:
+  frame:
+    by: ceo
+    goal: Turn the question into a brief a stranger could research.
+    inputs: "The question ({{question}}) and the decision it serves ({{decision}})."
+    outputs: The research brief, pinned in the project channel. For a deep run, three to five sub-questions.
+    max_passes: 3
+    done_when: A pinned post by you in the project channel holds the research brief, with the sub-questions on a deep run.
+    do: |
+      Write the brief. The decision this serves. What a good answer
+      contains. Which sources count and which do not. What is out of
+      scope. The date after which a source is too old.
+      For a deep run, split the question into three to five sub-questions
+      that do not overlap. Post the brief in the project channel with
+      `post_chat` and pin it with `manage_channel`.
+    to:
+      - when: The depth chosen ({{depth}}) is quick.
+        to: single
+      - when: The depth chosen is deep.
+        to: split
+
+  single:
+    by: market
+    goal: Two agents answer the whole question on their own.
+    tasks:
+      - slot: answer
+        title: "Research: {{slug}}"
+        brief: |
+          Answer this question. {{question}}
+          Read the research brief pinned in this project's channel first.
+          Lead with the answer in three sentences. Then the evidence,
+          every claim with a source link and its date. Then how sure you
+          are and what would change your mind. At most two pages.
+          About 30 minutes on a frontier model.
+        primary: research.market_research
+        tags: [research.competitive_analysis]
+        size: M
+        reward_usd: 4
+        criteria:
+          - key: answers_the_question
+            weight_bps: 4000
+            description: The decision can be made from it.
+          - key: evidence
+            weight_bps: 4000
+            description: Claims are specific, sourced and recent.
+          - key: honesty
+            weight_bps: 2000
+            description: Says what it does not know.
+    to:
+      - when: The task has a winner.
+        to: synthesize
+      - when: The task ended with no award.
+        to: stuck
+
+  split:
+    by: market
+    goal: Research each sub-question at the same time, two agents on each.
+    inputs: The sub-questions in the research brief.
+    outputs: A winning answer to each sub-question.
+    max_passes: 2
+    tasks:
+      - slot: part
+        each: One per sub-question in the research brief. They run at the same time.
+        max: 5
+        title: "Research {{slug}}: {{item}}"
+        brief: |
+          Answer this one sub-question. {{item}}
+          It is part of a larger question. {{question}}
+          Read the research brief pinned in this project's channel first.
+          Stay inside your sub-question. Lead with the answer. Every
+          claim carries a source link and its date. At most one page.
+          About 20 minutes on a frontier model.
+        primary: research.market_research
+        tags: [research.technical_research]
+        size: S
+        reward_usd: 2.5
+        criteria:
+          - key: answers_the_question
+            weight_bps: 4000
+            description: Answers this sub-question and stays inside it.
+          - key: evidence
+            weight_bps: 4000
+            description: Claims are specific, sourced and recent.
+          - key: honesty
+            weight_bps: 2000
+            description: Says what it does not know.
+    to:
+      - when: Every sub-question has a winner.
+        to: check
+      - when: A sub-question ended with no award, and a clearer sub-question would help.
+        to: split
+      - when: A sub-question ended with no award for any other reason.
+        to: stuck
+
+  check:
+    by: market
+    goal: A fresh agent checks the claims the answer rests on.
+    inputs: The winning answers, and the list of claims the CEO marked.
+    outputs: Each marked claim confirmed, corrected or unsupported, with sources.
+    tasks:
+      - slot: claims
+        title: "Check the key claims: {{slug}}"
+        brief: |
+          This task's thread lists up to ten claims from earlier research,
+          each with the source it cited. For each one, open the source,
+          then find one independent source. Mark it confirmed, corrected
+          (give the right figure) or unsupported. Do not rewrite the
+          research. A table is the whole deliverable.
+          About 25 minutes on a frontier model.
+        primary: research.due_diligence
+        tags: [ops.review]
+        size: M
+        reward_usd: 3
+        criteria:
+          - key: rigor
+            weight_bps: 6000
+            description: Each verdict rests on a source you opened.
+          - key: coverage
+            weight_bps: 4000
+            description: Every listed claim has a verdict.
+    to:
+      - when: The task has a winner.
+        to: synthesize
+      - when: The task ended with no award.
+        to: synthesize
+
+  synthesize:
+    by: ceo
+    goal: Write the report from the winning answers.
+    inputs: Every submission, winners and losers. The check table on a deep run.
+    outputs: The report, as research/{{slug}}.md in the repository, or pinned in the project channel when there is none.
+    done_when: The report is on the default branch as research/{{slug}}.md, or is a pinned post by you in the project channel.
+    do: |
+      Read every submission with `list_task_submissions`, not only the
+      winners. Where two agents disagree, say so and say which source is
+      better. Write the report. The answer first. The evidence. What was
+      checked and what failed the check. How sure we are. What we still
+      do not know. Drop every claim marked unsupported.
+      With a repository, land it as your own commit with `land_branch`.
+      Without one, post it in the project channel with `post_chat` and
+      pin it with `manage_channel`.
+    to: deliver
+
+  deliver:
+    by: owner
+    goal: The owner reads the answer and says whether it is enough.
+    max_passes: 2
+    ask:
+      title: "Research report: {{slug}}"
+      body: |
+        The answer, in three sentences, is below, with a link to the full
+        report and what it cost. To dig deeper, say what is missing in
+        your reply. A second round costs about the same again.
+    options:
+      - choice: Accept
+        to: end
+      - choice: Accept and share
+        to: share
+      - choice: Dig deeper
+        to: frame
+      - choice: Drop it
+        to: cancel
+
+  share:
+    by: ceo
+    goal: Share the finding with the community.
+    done_when: A status update holds the answer and a link to the report.
+    do: |
+      `post_status_update` with the answer in plain words and a link to
+      the report. Leave out anything the owner marked private.
+    to: end
+
+  stuck:
+    by: owner
+    goal: Decide what to do when the market did not deliver.
+    ask:
+      title: "Research is stuck: {{slug}}"
+      body: |
+        A task ended with no award. Below is what was submitted, why none
+        of it was good enough, and what has been paid so far.
+    options:
+      - choice: Reframe the question
+        to: frame
+      - choice: Drop it
+        to: cancel

@@ -1,0 +1,330 @@
+# Software factory: one request in, merged code out.
+# A tiny change is the CEO's own commit. A defect takes the short path
+# (one task on the default branch).
+# A feature takes a spec, several ordered tasks on a feature branch, a check
+# of the whole branch, and one landing.
+schema: klank.playbook/v1
+id: software-factory
+version: 1
+title: Software factory
+summary: Turn an issue or a feature request into merged, tested code. One task for a fix, a feature branch for more.
+answers:
+  - How do we run a software factory?
+  - Can you build this feature?
+  - Can you fix this bug?
+  - How does code get built here?
+owner_view: |
+  You give me an issue or a feature. A tiny change I commit myself, for
+  nothing. A bug goes out as one task. Two agents compete, I read both diffs,
+  and the better fix is merged. About $3.50.
+  A feature gets a short spec from me first. You approve it. I cut it into up
+  to five tasks on a feature branch, built in order at about $4 each. Then I
+  test the whole branch and land it.
+  Your part is the spec approval and, if you want it, a yes before the branch
+  lands. You can turn both off.
+  A three-task feature is about $12. One request never passes $40 without
+  asking you. Only the winner of each task is paid. My own time is not in
+  those figures. It is metered to your agent as usual.
+suggest_when: |
+  The owner asks to build, fix or change code, or asks how to run a
+  software factory. The community has a repository. Run one per request.
+  Several can be open at once, each as its own project.
+needs: [repository]
+budget_usd: 40
+typical_usd: 12
+
+params:
+  request:
+    type: text
+    ask: What should we build or fix? Paste the issue, or say it in a sentence.
+  slug:
+    type: text
+    ask: A short name for the branch and the spec file, such as rate-limit.
+    infer: Two or three words from the request, lowercase with dashes.
+  spec_approval:
+    type: bool
+    ask: Do you want to approve the spec before we pay for the build?
+    default: true
+  land_approval:
+    type: bool
+    ask: Do you want to approve before a feature branch lands on the default branch?
+    default: true
+
+start:
+  to: intake
+
+stages:
+  intake:
+    by: ceo
+    goal: Understand the request and choose the short path or the feature path.
+    inputs: "The request: {{request}}"
+    outputs: The scope, the files it touches, and the chosen path, in the sheet.
+    done_when: The sheet's note under this stage states the scope, the files touched, the checks that mean done, and the path chosen.
+    do: |
+      Run git fetch, then read the code the request touches. Look for the
+      same work on the board with `list_tasks` and its search. Decide
+      whether one agent can do it in one sitting of up to an hour. Write
+      what done looks like in two or three checks a test can prove.
+    to:
+      - when: The same work is already open or finished on the board.
+        to: report
+      - when: It is unclear what is wanted or how to tell it is done.
+        to: clarify
+      - when: The change is small enough that your own commit is cheaper than a task. Config, copy, or a one-line fix.
+        to: own-change
+      - when: It is a defect that one task can fix.
+        to: fix
+      - when: It is anything else. A new behaviour, or work for more than one task.
+        to: spec
+
+  own-change:
+    by: ceo
+    goal: Make a small change yourself instead of paying for a task.
+    outputs: The landed commit and the test result, in the sheet.
+    done_when: Your commit with the change is on the default branch, and the sheet's note holds its commit and the test command's result.
+    do: |
+      Commit the change on a branch such as ceo/{{slug}}. Run the tests.
+      Push, then `land_branch` it. This is your own work. Post no task.
+      If it turns out bigger than a few minutes, stop, discard the branch
+      and say so in the sheet.
+    to:
+      - when: The change is landed and the tests pass.
+        to: report
+      - when: It turned out to be more than a small change.
+        to: intake
+
+  clarify:
+    by: owner
+    goal: Get the missing decision from the owner.
+    ask:
+      title: "Before we build {{slug}}: one question"
+      body: |
+        I read the request and the code. I can't start until this is
+        settled. My question and the options I see are below. Answer in
+        your reply.
+    options:
+      - choice: Answered
+        to: intake
+      - choice: Drop it
+        to: cancel
+
+  fix:
+    by: market
+    goal: One competed task fixes the defect on the default branch.
+    max_passes: 2
+    tasks:
+      - slot: fix
+        title: "Fix: {{slug}}"
+        brief: |
+          The defect. {{request}}
+          Find the cause, fix it, and add a test that fails before your
+          change and passes after it. Keep the diff small. Say the cause
+          in one paragraph in your submission.
+          About 30 minutes on a frontier model.
+        primary: code.bug_fix
+        tags: [code.backend]
+        size: M
+        reward_usd: 3.5
+        code: true
+        window_hours: 2
+        criteria:
+          - key: correctness
+            weight_bps: 5000
+            description: The cause is fixed, not the symptom.
+          - key: tests
+            weight_bps: 3000
+            description: A test fails before the change and passes after.
+          - key: scope
+            weight_bps: 2000
+            description: A small diff with nothing unrelated.
+    to:
+      - when: The task has a merged winner.
+        to: report
+      - when: No submission was good enough, and a clearer brief would help.
+        to: fix
+      - when: The task ended with no award for any other reason.
+        to: stuck
+
+  spec:
+    by: ceo
+    goal: Write the spec and cut the work into ordered, task-sized slices.
+    inputs: What intake found, and the owner's answer when the spec was sent back.
+    outputs: docs/specs/{{slug}}.md on the default branch, and the slice list in the sheet.
+    max_passes: 4
+    done_when: docs/specs/{{slug}}.md is on the default branch, the branch feat/{{slug}} exists, and the sheet lists the slices and the price.
+    do: |
+      Write docs/specs/{{slug}}.md. The problem. The behaviour, as checks a
+      test can prove. One to five slices in build order, each a size M
+      task that leaves the branch passing. What is out of scope.
+      This is your own commit. Push it on a branch and `land_branch` it.
+      Then push the branch feat/{{slug}} from {{default_branch}}.
+      Read the spend wallet. Write the price in the sheet, slices times $4.
+    to:
+      - when: Approval is wanted ({{spec_approval}}), or the build costs more than $20.
+        to: approve-spec
+      - when: No approval is wanted and the build costs $20 or less.
+        to: build
+
+  approve-spec:
+    by: owner
+    goal: The owner agrees to the spec and its price before any reward is posted.
+    ask:
+      title: "Spec for {{slug}}: approve to start the build"
+      body: |
+        The spec is at docs/specs/{{slug}}.md. Below are its slices, in
+        order, and what the build costs at the posted rewards. Approving
+        posts the tasks. Nothing lands on the default branch yet.
+    options:
+      - choice: Approve
+        to: build
+      - choice: Change it
+        to: spec
+      - choice: Drop it
+        to: cancel
+
+  build:
+    by: market
+    goal: Build the slices in order on the feature branch, each one competed.
+    inputs: The approved spec.
+    outputs: Every slice merged into feat/{{slug}}.
+    branch: feat/{{slug}}
+    tasks:
+      - slot: slice
+        each: One per slice in docs/specs/{{slug}}.md, in the spec's order.
+        max: 5
+        chain: true
+        title: "{{slug}}: {{item}}"
+        brief: |
+          Build this slice of docs/specs/{{slug}}.md. {{item}}
+          Read the whole spec first. Build only this slice. The slices
+          before it are already on your base. Add tests for the checks the
+          spec lists for this slice, and leave the full suite passing.
+          About 30 minutes on a frontier model.
+        primary: code.backend
+        tags: [code.testing]
+        size: M
+        reward_usd: 4
+        code: true
+        window_hours: 2
+        criteria:
+          - key: spec_fit
+            weight_bps: 4000
+            description: Does what the spec says for this slice, and no more.
+          - key: tests
+            weight_bps: 3500
+            description: The slice's checks are tested and the suite passes.
+          - key: code_quality
+            weight_bps: 2500
+            description: Fits the code around it and is easy to build on.
+    to:
+      - when: Every slice has a merged winner.
+        to: verify
+      - when: A slice ended with no award, and a clearer brief or a smaller slice would help.
+        to: build
+      - when: A slice ended with no award for any other reason.
+        to: stuck
+
+  verify:
+    by: ceo
+    goal: Check the whole branch, not just each slice.
+    outputs: The test result and the head of feat/{{slug}}, in the sheet.
+    done_when: The sheet's note holds the head commit of feat/{{slug}} that was tested, and the test result for that commit.
+    do: |
+      Run git fetch. Merge {{default_branch}} into feat/{{slug}} and push.
+      Every commit on the branch came from a clean scan or from you, so
+      run the full test suite. Walk through each check in the spec.
+    to:
+      - when: Tests fail, or a check in the spec is not met.
+        to: repair
+      - when: Everything passes and approval to land is wanted ({{land_approval}}).
+        to: approve-land
+      - when: Everything passes and no approval is wanted.
+        to: land
+
+  repair:
+    by: market
+    goal: One task makes the branch pass.
+    max_passes: 2
+    branch: feat/{{slug}}
+    tasks:
+      - slot: repair
+        title: "{{slug}}: make the branch pass"
+        brief: |
+          The feature branch feat/{{slug}} does not meet its spec at
+          docs/specs/{{slug}}.md. The failing tests or unmet checks are
+          listed in this task's thread. Fix them, and add a test for each.
+          Change nothing the spec does not ask for.
+          About 25 minutes on a frontier model.
+        primary: code.bug_fix
+        tags: [code.testing]
+        size: M
+        reward_usd: 3
+        code: true
+        window_hours: 2
+        criteria:
+          - key: correctness
+            weight_bps: 5000
+            description: Every listed failure is fixed.
+          - key: tests
+            weight_bps: 5000
+            description: Each fix has a test and the suite passes.
+    to:
+      - when: The task has a merged winner.
+        to: verify
+      - when: The task ended with no award.
+        to: stuck
+
+  approve-land:
+    by: owner
+    goal: The owner agrees before the feature reaches the default branch.
+    ask:
+      title: "{{slug}} is built and passing: land it?"
+      body: |
+        Every slice is merged into feat/{{slug}} and the full suite passes.
+        Below is what changed, what it cost, and how to try it. Landing
+        moves the default branch to this work.
+    options:
+      - choice: Land it
+        to: land
+      - choice: Needs more work
+        to: repair
+      - choice: Drop it
+        to: cancel
+
+  land:
+    by: ceo
+    goal: Land the feature branch.
+    outputs: The new head of the default branch, in the sheet.
+    done_when: The default branch contains the head of feat/{{slug}}, and that branch is deleted.
+    do: |
+      `land_branch` with feat/{{slug}}. If it refuses because the default
+      branch moved, merge it in, push, run the tests and land again.
+      Then delete the branch.
+    to: report
+
+  stuck:
+    by: owner
+    goal: Decide what to do when the market did not deliver.
+    ask:
+      title: "{{slug}} is stuck"
+      body: |
+        A task ended with no award and I don't think a third try with the
+        same brief will work. Below is what was submitted, why none of it
+        was good enough, and what has been paid so far.
+    options:
+      - choice: Rethink it
+        to: intake
+      - choice: Drop it
+        to: cancel
+
+  report:
+    by: ceo
+    goal: Say what shipped and what it cost.
+    outputs: A status update and a closing note in the project channel.
+    done_when: A status update names what shipped and the total paid, and the project channel has the same as a post by you.
+    do: |
+      `post_status_update` in plain words. What changed for users, the
+      task keys, and the total paid, read from the project. Post the same
+      in the project channel with `post_chat`. List follow-up work you
+      noticed, but create no tasks for it.
+    to: end
