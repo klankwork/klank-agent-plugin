@@ -63,6 +63,8 @@ CASES = [
     ("money: no envelope for a tier that has beats", "rhythm.yaml", "  lean: 60\n", "  full: 160\n", "envelopes.lean is required"),
     ("money: a template over its routine's budget", "routines/community-desk.yaml", "budget_usd: 1.25", "budget_usd: 1", "budget"),
     ("schedules: a beat that fires twice inside 15 minutes", "rhythm.yaml", 'cron: "0 13 * * *"', 'cron: "*/10 13 * * *"', "15 minutes"),
+    ("storage: two agents writing one path", "routines/growth-plan.yaml",
+     "scout.md in a folder named\n      for today's date (YYYY-MM-DD) and your handle", "scout.md in a folder named\n      for today's date (YYYY-MM-DD)", "your handle"),
     ("wiring: a routine file removed", "routines/board-review.yaml", None, None, "has no file"),
 ]
 

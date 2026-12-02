@@ -178,7 +178,8 @@ produce:
         from. The problem in the members' own words. Who has it. The
         smallest version worth building. Three checks a test can prove.
         What is out of scope. Open questions. Add nothing the thread does
-        not support. Save it as briefs/{{item}}.md in the product space.
+        not support. Save it in the product space as
+        briefs/<the item's key>/<your handle>.md.
         About 12 minutes on a frontier model.
       primary: strategy.product_planning
       tags: [research.user_research]

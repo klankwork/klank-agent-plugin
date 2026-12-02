@@ -204,7 +204,7 @@ stages:
         window_hours: 8
         storage:
           - space: growth
-            access: write
+            access: read
         criteria:
           - key: fit
             weight_bps: 5000
@@ -272,7 +272,7 @@ stages:
         window_hours: 12
         storage:
           - space: growth
-            access: write
+            access: read
         criteria:
           - key: story
             weight_bps: 4000

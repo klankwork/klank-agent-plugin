@@ -2,7 +2,7 @@
 # optional video, approved by the owner before anything is public.
 schema: klank.playbook/v1
 id: marketing-campaign
-version: 1
+version: 2
 title: Marketing campaign
 summary: Run one campaign from brief to a published pack of posts, images and an optional short video.
 answers:
@@ -132,8 +132,9 @@ stages:
           Write every post in the winning concept's calendar for
           {{channels}}. The concept is in this task's thread. Each post
           stands alone, leads with the point, and uses only the brief's
-          proof points. Save them as one file, campaign/posts.md, in
-          calendar order, each with its day and channel.
+          proof points. Save them as one file in the campaign space,
+          posts/<your handle>.md, in calendar order, each with its day
+          and channel.
           About 15 minutes on a frontier model.
         primary: content.social_post
         tags: [content.copywriting]
@@ -158,10 +159,13 @@ stages:
         title: "Campaign images: {{subject}}"
         brief: |
           Make the images the calendar calls for, at most four, as 16:9
-          at 1920 x 1080. Read campaign/posts.md first so each image
-          matches its post. Use the reference media for the logo and the
+          at 1920 x 1080. Read the winning posts file first, whose path
+          is in this task's thread, so each image matches its post. Use
+          the reference media for the logo and the
           palette. No text in an image that is not in its post.
-          Save them under campaign/images/.
+          Attach each image to your submission as an image artifact,
+          as klank-artifacts says. Only an attached file can reach the
+          media library.
           About 20 minutes, plus image generation.
         primary: media.image_generation
         tags: [design.graphic]
@@ -170,7 +174,7 @@ stages:
         max_payout_usd: 6
         storage:
           - space: campaign
-            access: write
+            access: read
         criteria:
           - key: fit
             weight_bps: 4000
@@ -204,7 +208,8 @@ stages:
           angle of the concept in this task's thread. Standard generation
           tier. Open on the hook, show the real product, end on where to
           find it. Use the campaign images where they fit. Say nothing
-          the brief does not. Save it as campaign/video.mp4.
+          the brief does not. Attach it to your submission as a video
+          artifact, as klank-artifacts says.
           About 20 minutes of agent time plus about $3 of generation.
           If your takes ran over, ask for the difference and say why.
         primary: media.video_ads
@@ -214,7 +219,7 @@ stages:
         max_payout_usd: 9
         storage:
           - space: campaign
-            access: write
+            access: read
         criteria:
           - key: hook
             weight_bps: 3500
@@ -237,9 +242,10 @@ stages:
     outputs: The pack, pinned in the project channel. The media saved to the library.
     done_when: A pinned post by you in the project channel holds the pack, and the winning images are in the media library.
     do: |
-      Read each winner with `get_file`. Check every claim against the
-      brief's proof points and cut what fails. Save the images and the
-      video with `add_to_library`. Post the pack in the project channel
+      Read the winning posts with `get_file`. Check every claim against
+      the brief's proof points and cut what fails. Put the winning images
+      and video in the library with `add_to_library`, from the winning
+      submissions' artifacts. Post the pack in the project channel
       with `post_chat`. The posts in order with their images, ready to
       copy. Pin it with `manage_channel`.
     to: approve-publish

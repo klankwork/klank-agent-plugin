@@ -270,7 +270,8 @@ produce:
         what it costs, and what their users complain about in public,
         with links. Then say where these customers talk online, with ten
         places or accounts. End with three gaps {{community}} could fill.
-        Use public pages only. Save it as scan.md in the company space.
+        Use public pages only. Save it in the company space as
+        scan/<your handle>.md.
         About 30 minutes on a frontier model with web search.
       primary: research.market_research
       tags: [research.competitive_analysis]
@@ -308,8 +309,8 @@ produce:
         to finish and time every step. Record each place you hesitated,
         and anything broken, unclear, misaligned or slow. For each finding
         give the flow and step, what you expected, what happened, a
-        screenshot, how bad it is, and one suggested fix. Save it as
-        first/walk.md in the product space. Fix nothing.
+        screenshot, how bad it is, and one suggested fix. Save it in the
+        product space as first/<your handle>/walk.md. Fix nothing.
         About 30 minutes on a frontier model with a browser.
       primary: ops.qa
       tags: [research.user_research]

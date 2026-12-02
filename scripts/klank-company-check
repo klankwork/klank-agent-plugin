@@ -55,6 +55,15 @@ KIND_KEYS = {"prefix", "primary", "runs_as", "est_usd", "batch", "urgent", "sign
 BOARD_SPACE = "board"
 
 
+def shared_write(task):
+    """Two or more agents granted write on one space must each save under their own handle, or the loser overwrites the winner."""
+    if (task.get("assignees") or 2) < 2:
+        return False
+    if not any(g.get("access") == "write" for g in task.get("storage") or []):
+        return False
+    return "your handle" not in str(task.get("brief", ""))
+
+
 def load_shipped(path):
     loader = importlib.machinery.SourceFileLoader("klank_playbook_check", path)
     spec = importlib.util.spec_from_loader("klank_playbook_check", loader)
@@ -248,6 +257,9 @@ def main(argv):
                 for grant in task.get("storage") or []:
                     if grant.get("space") == BOARD_SPACE:
                         err(f"playbook {pid}.{sid}: a task is granted the private {BOARD_SPACE} space")
+                if shared_write(task):
+                    err(f"playbook {pid}.{sid}.{task.get('slot')}: two agents write one space, so the brief must have each "
+                        "save under 'your handle', or one overwrites the other")
 
     # ---- item kinds --------------------------------------------------------
     prefixes = set()
@@ -325,6 +337,9 @@ def main(argv):
                 for grant in task.get("storage") or []:
                     if grant.get("space") == BOARD_SPACE:
                         err(f"{tw}: a task is granted the private {BOARD_SPACE} space")
+                if shared_write(task):
+                    err(f"{tw}: two agents write one space, so the brief must have each save under 'your handle', "
+                        "or one overwrites the other")
 
             for i, probe in enumerate(doc.get("probes") or []):
                 slot = probe.get("slot")
