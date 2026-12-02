@@ -32,7 +32,6 @@ every file reads the same way.
 | `needs` | list | O | What a run cannot start without. The only value is `repository`. The wallet and members follow from having a market stage |
 | `budget_usd` | number ≥ 0 | R | The most one run spends on rewards before it must ask the owner. 0 when no stage uses the market. The CEO's own compute is never inside it |
 | `typical_usd` | number, 0 to `budget_usd` | R | What the likely path costs at the posted rewards. For the pitch and the index |
-| `cadence` | mapping | O | Present on a repeating playbook. One key, `cron`: five fields, the suggested schedule |
 | `params` | mapping | O | The run's parameters, by name |
 | `start` | mapping | R | One key, `to`: a route (below) |
 | `stages` | mapping | R | The stages, by id |

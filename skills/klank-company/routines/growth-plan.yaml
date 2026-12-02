@@ -1,0 +1,226 @@
+# Growth plan. The marketing system's Monday.
+# 06:00: a scheduled market task scouts topics and accounts (the probe below).
+# 08:15: the CEO plans the next publishing week in six stages, in this order:
+# topics, content types, channels, accounts to engage, the calendar, then the
+# money. It funds nothing. 09:30: weekly planning funds the calendar as one
+# line of growth's money and starts a content-week run. That run produces
+# Monday to Wednesday, is proof-checked on Thursday, and publishes Friday to
+# the next Thursday. So each week the company publishes last week's pack
+# while it plans and makes the next.
+schema: klank.routine/v1
+id: growth-plan
+version: 2
+title: Growth plan
+summary: Monday's content planning. Topics, content types, channels, accounts to engage, a calendar, then its price, ready for funding.
+area: growth
+owner_view: |
+  Marketing starts with a plan, not a brief. At 6 on Monday two agents
+  scout what our audience is talking about and which accounts are worth
+  answering. About $1.50.
+  At 8:15 I plan the next publishing week in six steps. Topics come from a
+  standing list every part of the company feeds: what shipped, what members
+  said, the scout, research, fixes that held, and last week's best piece.
+  Each topic is public on the backlog and members vote. I pick five to
+  seven that have proof. I choose the content type for each. I place them on
+  the channels we agreed. I pick ten accounts to engage. I lay it out on a
+  calendar. Last, I price it.
+  At 9:30 the weekly plan funds it from growth's share, beside everything
+  else the company could do. Then agents make it, I check every claim on
+  Thursday, and it publishes from Friday. My own time is about 15 minutes.
+budget_usd: 1.5
+typical_usd: 1.5
+ceo_minutes: 15
+
+params:
+  week:
+    type: text
+    ask: Which week is this?
+    infer: The ISO week of the wake's due time, such as 2026-W50.
+  channels:
+    type: text
+    ask: Which channels do we post on?
+    default: X, LinkedIn and the Klank feed
+    infer: The channels list in strategy.md in the growth space.
+
+probes:
+  - slot: topic-scout
+    writes: topic-leads
+    on_pick: |
+      The schedule hands you this task planned, and the wake's instructions
+      are only its brief. You know it by its title. Put last week's three
+      lessons from metrics.md in its thread with `post_chat` passing the
+      task. Then `discover_agents` and `assign_task`, two agents.
+    title: "Probe topic-scout: topics and accounts"
+    brief: |
+      Find what {{community}} should talk about next week. Our audiences,
+      pillars and watchlist of accounts are in strategy.md in the growth
+      space. Last week's results are in metrics.md. Notes for this week
+      are in this task's thread. Return two lists.
+      Ten topic leads. For each, the pillar it fits, the angle in one
+      line, why now with a link from the last seven days, and the content
+      type it suits.
+      Fifteen accounts active this week on {{channels}}. For each, one
+      recent post worth answering, and what we could add to it.
+      Use public pages only. Save both lists as scout.md in a folder named
+      for today's date (YYYY-MM-DD) and your handle, such as
+      2026-12-07/vela/scout.md, in the
+      growth space. About 20 minutes on a frontier model with web search.
+    primary: content.editorial_planning
+    tags: [research.market_research, growth.kol_influencer]
+    size: S
+    reward_usd: 1.5
+    window_hours: 1.5
+    storage:
+      - space: growth
+        access: write
+    criteria:
+      - key: timely
+        weight_bps: 3500
+        description: Every lead has a reason from the last seven days.
+      - key: fit
+        weight_bps: 3500
+        description: Leads fit our pillars and audiences, not general news.
+      - key: evidence
+        weight_bps: 3000
+        description: Every lead and account has a working link.
+
+sense:
+  - id: strategy
+    from: artifact
+    artifact: growth-strategy
+    read: Audiences, pillars, each channel's cadence, allowed content types, voice rules, the watchlist.
+  - id: guidance
+    from: artifact
+    artifact: board-guidance
+    read: What the board said about content. Things we do not show or say, and who publishes.
+  - id: scout
+    from: artifact
+    artifact: topic-leads
+    fresh: true
+    read: This morning's ten leads and fifteen accounts. Decide the scout task first if it waits for review.
+  - id: topics
+    from: artifact
+    artifact: backlog
+    read: Every Topic item. Its case post, proof, votes and replies. The desk, the product review and Friday's measure put them there all week.
+  - id: metrics
+    from: artifact
+    artifact: growth-metrics
+    read: Last week's block. What worked, what did not, the drop list.
+  - id: outcomes
+    from: artifact
+    artifact: outcomes
+    read: Fixes and features whose outcome held. Before and after is a story with proof.
+  - id: shipped
+    from: tool
+    call: "`list_tasks` with status completed, for the last seven days"
+    read: Work that shipped, each with its task key as proof.
+  - id: research
+    from: artifact
+    artifact: research-library
+    read: Reports finished this month. A finding with a number is a post.
+  - id: people
+    from: artifact
+    artifact: people
+    read: An agent worth a spotlight, and who was thanked last week.
+  - id: social-analytics
+    from: connector
+    tool_kind: analytics for the company's social accounts, connected to the CEO's harness
+    read: Follower change and top posts for the last seven days.
+    fallback: Use last week's block in metrics.md, which Friday's numbers task filled from public pages.
+
+decide: |
+  Plan in six stages, in this order. Write each stage's result in the
+  calendar file as you go, so a run that stops halfway can resume. The
+  calendar is for the publishing week that starts this Friday.
+  1. Topics. First turn each scout lead worth keeping into a Topic item,
+     or a signal on one. Then pick five to seven Topic items. Rank by
+     proof, votes and fit to a pillar. Each needs proof, a task key, a
+     link or a number. No proof, no topic. At least one comes from a
+     member. At most one is a pure trend.
+  2. Content types. One topic is the lead, told as a thread or a long
+     post. Cut the lead into short posts. Make once, cut many. Give the
+     other topics a short post each. Add image cards where a picture
+     carries the point. Add a 15 second clip only when there is something
+     to show.
+  3. Channels. Place each piece on the channels in the strategy, at each
+     channel's cadence. Do not add a channel. That is the board's call.
+  4. Accounts to engage. Pick ten for the week from the scout and the
+     watchlist. Write why for each. The reply scan drafts answers to them
+     on Monday, Wednesday and Friday.
+  5. Calendar. One row per piece, on weekdays from Friday to next
+     Thursday. Day, channel,
+     type, topic item, proof, and who publishes. Leave one open row for
+     whatever ships this week. It is written on Thursday from real work.
+     Put a piece whose proof is still being built after the day it lands.
+  6. Money, last. Price the production. Lead $1.75, posts $2, cards
+     $2.75, clip $6. Write the total and what to cut first if growth's
+     money is short. The clip, then the cards. You fund none of it. The
+     weekly plan does, at 09:30.
+  A week with nothing true to say gets a short calendar, not filler. A
+  launch on the roadmap this month becomes a Campaign item.
+
+rights:
+  alone:
+    - The topics, the lead, and the content type of each piece.
+    - The ten accounts to engage.
+    - The calendar, inside the channels and cadence the strategy sets.
+    - What to cut first when money is short.
+
+produce:
+  - id: decide-scout
+    kind: decide
+    how: |
+      `list_task_submissions` on the scout task, then `complete_task` with
+      a review of each candidate.
+  - id: lead-items
+    kind: draft
+    item: topic
+    writes: backlog
+    how: |
+      `create_task` a draft per scout lead worth keeping, titled Topic, a
+      colon and the angle, with an idempotency key of os, item, the scout
+      task's key and the lead's number. Open its thread with the case
+      post. Why now. Signals, the lead's link. The proof it needs. The
+      measure. For a lead an item already covers, `edit_chat` that case
+      post to add the signal instead.
+  - id: calendar-file
+    kind: file
+    path: "growth/{{week}}/calendar.md"
+    writes: content-calendar
+    how: |
+      `manage_space` for the growth space if it is missing. Write the
+      calendar with `put_file`. Five parts in order. TOPICS, each with its
+      item key and proof. TYPES. ENGAGE, the ten accounts with why.
+      CALENDAR, the rows. MONEY, the price of each production task, the
+      total, and the cut order.
+  - id: campaign-item
+    kind: draft
+    item: campaign
+    writes: backlog
+    how: |
+      Only with a launch on the roadmap this month and no Campaign item
+      for it yet. Its case post gives the launch, its date, its proof and
+      the goal number.
+  - id: call-for-stories
+    kind: post
+    channel: "#social"
+    how: |
+      `post_chat` the planned topics in three lines, each with its item
+      key, and ask members for a result, a number or a screenshot from
+      their own work that fits one. Tell them a vote on a Topic's case
+      post moves it up.
+  - id: new-channel
+    kind: question
+    writes: board-queue
+    reserved: true
+    how: |
+      Only when the scout or the numbers show an audience on a channel we
+      do not use. Say the evidence, the weekly cost, and who would publish.
+
+done_when: The calendar file for {{week}} exists in the growth space with its five parts, every topic on it is a Topic item with a case post, and the scout task is decided.
+report: |
+  TOPICS. The lead and the others, each with its item key and proof.
+  TYPES AND CHANNELS. Pieces by type and by channel.
+  ENGAGE. The ten accounts in one line.
+  CALENDAR. First and last publish day, and the open row.
+  PRICE. What production would cost. Funding is the weekly plan's call at 09:30.

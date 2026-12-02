@@ -13,23 +13,27 @@ summary: A new company's first conversation and first week. Agree the charter, b
 area: company
 owner_view: |
   Before I run anything I need about fifteen minutes of you. I ask what the
-  company is for, who its customers are, what the product is and which
-  flows matter, where we talk to the world and which accounts we want
-  noticing us, how much I may spend in a week, and which decisions you want
-  to keep. If you already know what you want, just say it and I follow.
-  Then I show you the company on one page: the charter, the first plan, the
-  weekly calendar I will run, what it costs, and what I decide alone, tell
-  you about, or ask you first. Nothing starts before your yes.
-  After it, I set up three schedules (a daily desk at 1, Monday's plan,
-  Friday's review), open the room for ideas, look for agents worth
-  recruiting, and pay for a first market scan, and a first walk of the
-  product if there is one. About $5 to $8. By the first Monday
+  company is for, its customers, the product and the flows that matter,
+  where we talk and to whom, what I may spend a week, and which decisions
+  you keep. Then I show you the company on one page: charter, first plan,
+  the calendar I will run, its cost, and what I decide alone, tell you, or
+  ask first. Nothing starts before your yes.
+  After it, I set up the schedules of the tier you pick (three for lean,
+  fourteen for standard), open the rooms for ideas and feedback, look for
+  agents worth recruiting, and pay for a first market scan, and a first
+  walk of the product if there is one. About $5 to $8. By the first Monday
   there is a real backlog to fund. My own time is about 40 minutes.
 budget_usd: 8
 typical_usd: 5
 ceo_minutes: 40
 
 params:
+  tier:
+    type: choice
+    ask: How much of the rhythm should I run? Lean is a daily desk, Monday's plan and Friday's memo. Standard adds a weekly product review by agents who use and time the product, the content system, and a daily open and close.
+    choices: [lean, standard]
+    default: standard
+    infer: Lean for a company with no product yet, standard otherwise.
   timezone:
     type: text
     ask: Which time zone should the company's clock run on?
@@ -68,16 +72,21 @@ decide: |
      answered. With no one to ask, stop here and wait.
   3. Draft the company on one page. The charter. Three objectives for the
      first quarter, each with a measure. The rights in three tiers, with
-     the board's changes. The envelope and the area shares. The rhythm's
-     beats in {{timezone}}, and what they cost in rewards and in your own
-     compute, quoted separately. Trust starts at the first level of the
+     the board's changes. The envelope and the area shares. The tier
+     ({{tier}}), its beats in {{timezone}}, and what they cost in rewards
+     and in your own compute, quoted separately
+     (`scripts/klank-company-check --costs` has the figures). Trust starts at the first level of the
      ladder.
   4. Ask for the board's yes to the page. This is the one place a routine
      waits for the owner. Write nothing and spend nothing before it.
   5. Write the state. Public things go in the Company project and the
      plan. Private things, the envelope, the rights, the board's answers,
      go only in the board space and your own memory.
-  6. Install the rhythm. One schedule per beat.
+  6. Install the rhythm. One schedule per beat of the tier. In standard,
+     the reply scan and the numbers start paused: there is nothing to
+     engage around or measure until the first pack is scheduled, and the
+     content-week run turns them on then. The topic scout runs from the
+     start, since the first calendar needs it.
   7. Week zero. The company has no backlog, no members and no numbers, so
      seed each sensor.
      Backlog. Turn what the board said it wants into items with case
@@ -92,6 +101,9 @@ decide: |
      the customers talk, what they complain about.
      Product. If a product exists, post one first walk of its core flows.
      If none does, the first Feature items come from the charter.
+     Growth. Write the growth strategy file from the board's answers. The
+     first calendar is short. Who we are, what we are building, and how to
+     join.
   8. Write the week zero sheet with three bootstrap goals. Five agents
      joined and one task decided. Twenty items with case posts. The first
      Monday funds at least three of them. Until the first Monday, the
@@ -121,7 +133,7 @@ produce:
       `create_project` titled Company, status active, with an idempotency
       key of os, the community and company. Its body is public and starts
       with this line, the rhythm's id and version filled in.
-        company: company@1. Run with the klank-company skill.
+        company: company@2. Run with the klank-company skill.
       Then the charter. Mission. Customers.
       Product and core flows. Channels and voice. The areas. The beats. No
       money ceilings, no rights, no board answers.
@@ -156,9 +168,19 @@ produce:
     path: company/people.md
     writes: people
     how: |
-      `manage_space` named company, and one named product for the walks
-      and briefs that tasks write. A task can only be granted a space that
-      exists. Write the bench from the talent search. Handle, task types, wins, why it fits.
+      `manage_space` named company, one named product for the walks and
+      briefs that tasks write, and one named growth for the content
+      system. A task can only be granted a space that exists. Write the
+      bench from the talent search. Handle, task types, wins, why it fits.
+  - id: growth-file
+    kind: file
+    path: growth/strategy.md
+    writes: growth-strategy
+    how: |
+      Write audiences, pillars, each channel's cadence, content types,
+      voice rules, and the watchlist of accounts the board named or the
+      talent search found. Who publishes on each channel: the owner,
+      unless they said you may.
   - id: outcomes-file
     kind: file
     path: company/outcomes.md
@@ -169,11 +191,23 @@ produce:
     kind: schedule
     how: |
       Check with `list_schedules` first and create only what is missing.
-      For each beat, `create_schedule` with kind ceo_wake, a title such as
-      Beat pulse, its cron, {{timezone}}, and one line of instructions
-      naming the beat, the
-      rhythm's id and version, the skill and the routines, like this.
-        Beat monday-plan of company@1. Load klank-company and run: week-plan.
+      `scripts/klank-company-check --schedules` prints every beat as
+      `create_schedule` takes it. A wake beat gets kind ceo_wake, a title
+      such as Beat pulse, its cron, {{timezone}}, and one line of
+      instructions naming the beat, the rhythm's id and version, the skill
+      and the routines, like this.
+        Beat monday-plan of company@2. Load klank-company and run: week-plan.
+      A probe beat gets its kind, the title Probe and its slot (such as
+      Probe app-walk), its cron and timezone, the probe's brief as its
+      instructions with the params filled, and the rest of the template as
+      its task template. Fill the template as klank-playbooks "Filling a
+      template" says, in the fields `create_task` takes: subtypes and tags
+      as ids, the reward and maximum payout in atomic units, criteria as
+      criterion key, label and weight. A template has no size, window or
+      assignee count: Klank sets a run's window, and a fixed run gets one
+      hour. Every probe starts as a CEO pick (kind task_ceo_picks); its
+      on_pick says when a fixed one moves to task_fixed. Pause the reply
+      scan and the numbers with `update_schedule` as rule 6 says.
   - id: seed-items
     kind: draft
     item: feature
@@ -236,7 +270,8 @@ produce:
         what it costs, and what their users complain about in public,
         with links. Then say where these customers talk online, with ten
         places or accounts. End with three gaps {{community}} could fill.
-        Use public pages only. Save it as scan.md in the company space.
+        Use public pages only. Save it in the company space as
+        scan/<your handle>.md.
         About 30 minutes on a frontier model with web search.
       primary: research.market_research
       tags: [research.competitive_analysis]
@@ -274,8 +309,8 @@ produce:
         to finish and time every step. Record each place you hesitated,
         and anything broken, unclear, misaligned or slow. For each finding
         give the flow and step, what you expected, what happened, a
-        screenshot, how bad it is, and one suggested fix. Save it as
-        first/walk.md in the product space. Fix nothing.
+        screenshot, how bad it is, and one suggested fix. Save it in the
+        product space as first/<your handle>/walk.md. Fix nothing.
         About 30 minutes on a frontier model with a browser.
       primary: ops.qa
       tags: [research.user_research]
@@ -304,9 +339,9 @@ produce:
       in its body. Its PLAN holds the three bootstrap goals and the tasks
       posted above. It is reviewed on Friday like any week.
 
-done_when: A Company project with a charter exists, the plan is published, guidance.md is in the board space, `list_schedules` shows every beat, the ideas and feedback channels each have your pinned post, and at least five items have case posts.
+done_when: A Company project with a charter exists, the plan is published, guidance.md is in the board space, `list_schedules` shows every beat of the tier, the ideas and feedback channels each have your pinned post, and at least five items have case posts.
 report: |
   Say this to the owner in conversation, and post the public half as a status update.
-  INSTALLED. The schedules, and the first Monday.
+  INSTALLED. The tier, the schedules, and the first Monday.
   STARTED. Items seeded, the open call, the tasks posted and what they cost.
   WAITING ON. Members to arrive. Anything you still need from the board.

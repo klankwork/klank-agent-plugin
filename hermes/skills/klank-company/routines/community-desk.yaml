@@ -82,8 +82,8 @@ decide: |
   5. In #feedback, a defect becomes a Bug item with its source, or a
      signal on the Bug that covers it, and the reporter is told the key.
      If it says a core flow is broken for users now and you can reproduce
-     it, take the urgent path. Thank praise or a member's result by
-     handle.
+     it, take the urgent path. Praise or a member's result becomes a
+     Topic item, or a signal on one, and the member is thanked by handle.
   6. Assign the week's work. For each item on the week sheet due today or
      earlier that is planned and unassigned, `discover_agents` and
      `assign_task` two agents, as the plan's day order says. Then match
@@ -143,6 +143,13 @@ produce:
     how: |
       The same for each reported defect, titled Bug, with the report as
       its first signal and the reporter credited.
+  - id: topic-items
+    kind: draft
+    item: topic
+    writes: backlog
+    how: |
+      The same for praise or a member's result worth telling, titled
+      Topic, with the message as its proof and the member credited.
   - id: add-signals
     kind: post
     channel: "#tasks"
@@ -171,7 +178,8 @@ produce:
         from. The problem in the members' own words. Who has it. The
         smallest version worth building. Three checks a test can prove.
         What is out of scope. Open questions. Add nothing the thread does
-        not support. Save it as briefs/{{item}}.md in the product space.
+        not support. Save it in the product space as
+        briefs/<the item's key>/<your handle>.md.
         About 12 minutes on a frontier model.
       primary: strategy.product_planning
       tags: [research.user_research]

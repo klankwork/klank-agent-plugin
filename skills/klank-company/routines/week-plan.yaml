@@ -1,6 +1,7 @@
 # Weekly planning. Monday 09:30. The company's one funding gate.
-# This routine scores every item in the backlog, funds the best inside the
-# envelope, checks that the areas' plans do not collide, and starts the work.
+# In the standard tier the app has been walked and reviewed (07:30) and the
+# content week planned and priced (08:15) by now. This routine scores every
+# item in the backlog, funds the best inside the envelope, checks that the areas' plans do not collide, and starts the work.
 # No other routine commits money to an item, except by the urgent path.
 schema: klank.routine/v1
 id: week-plan
@@ -11,8 +12,8 @@ area: company
 owner_view: |
   Every Monday at 9:30 I decide where the week's money goes. Everything the
   company could do is already on one list: bugs and ideas from members,
-  research questions, gaps the market scan found, and anything you asked
-  for. I score each item on how
+  what this morning's app walk found, the content week I priced at 8:15,
+  research questions, and anything you asked for. I score each item on how
   well it fits our objectives, how much demand it has, how urgent it is and
   what it unlocks, against what it costs. I fund the best that fit, area by
   area, and hold a reserve for emergencies.
@@ -56,10 +57,20 @@ sense:
     from: artifact
     artifact: backlog
     read: Every draft with a kind prefix. For each, its case post. The signals listed, up votes, replies, its estimate, its age.
+  - id: calendar
+    from: artifact
+    artifact: content-calendar
+    fresh: true
+    read: This morning's priced content week and the topic items it uses. It is funded or cut as one line.
   - id: outcomes
     from: artifact
     artifact: outcomes
     read: Outcomes read last week. A fix that did not hold raises its item's urgency. A piece that worked raises its follow-up's demand.
+  - id: health
+    from: artifact
+    artifact: product-health
+    fresh: true
+    read: This morning's pin. A failing core flow is funded before anything else.
   - id: people
     from: artifact
     artifact: people
@@ -109,18 +120,20 @@ decide: |
      votes. 0 none, 1 one, 2 two or three, 3 four or more. A source is a
      member, a probe, a number, a report or the board. Urgency. 3 broken
      now, 2 users hit it or a date will pass, 1 it slows other work, 0
-     none. Leverage. 3 unblocks two or more items, 2 reusable, 1 some, 0
-     none. The score is the sum divided by the
+     none. Leverage. 3 unblocks two or more items or feeds the content
+     week, 2 reusable, 1 some, 0 none. The score is the sum divided by the
      cost band. Band 1 up to $2.50, 2 up to $5, 3 up to $12, 4 above. Add 1
      to an item older than three weeks with demand 2 or more, so good
      items do not starve. An item the board asked for goes first.
   5. Fill each area from the top of its ranking until its money is used.
-     Pool what an area could not use and fund the best remaining items of
-     any area. You may move up to a fifth of the money between areas. An
-     item above $40 is an ask. Do not fund it yet.
+     The content week is one line of growth's. Pool what an area could not
+     use and fund the best remaining items of any area. You may move up to
+     a fifth of the money between areas. An item above $40, or a campaign,
+     is an ask. Do not fund it yet.
   6. Cross-check before funding. List every date one area depends on in
-     another. A feature that waits on a research answer. An item that
-     needs agents the people file says we lack. Where the thing depended on is behind, move the
+     another. A calendar row whose proof is a feature. A feature that
+     waits on a research answer. An item that needs agents the people file
+     says we lack. Where the thing depended on is behind, move the
      dependent item, not the date. Write the key dates on the week sheet.
   7. Give each funded item a day. Blockers before what they block. No more
      items on a day than active agents in that task type can take.
@@ -189,12 +202,29 @@ produce:
       and the sheet's params say so. Note the item's key on the sheet's
       params line. The item stays a draft in the run's project, as the
       place members keep talking.
+  - id: fund-content
+    kind: run
+    playbook: content-week
+    how: |
+      When the content week is funded, start one content-week run for
+      {{week}} from this morning's calendar file, with the keys of its
+      Topic items on the params line. If growth's money does not cover
+      it, cut the clip, then the cards, and fund what is left. When the
+      board approved the funded list with this calendar on it, that was
+      its look at the calendar: set calendar_approval false on the
+      params line, so the run does not ask again.
   - id: fund-research
     kind: run
     playbook: deep-research
     how: |
       For each funded Question item, start a run. The question and the
       decision it serves come from its case post.
+  - id: fund-campaign
+    kind: run
+    playbook: marketing-campaign
+    how: |
+      Only after the board said yes to a Campaign item. Its brief is the
+      item's case post.
   - id: thanks
     kind: post
     channel: "#tasks"
@@ -247,7 +277,7 @@ produce:
     writes: board-queue
     reserved: true
     how: |
-      For an item above $40. Say its score, its case
+      For an item above $40 or a Campaign item. Say its score, its case
       and what it would displace. Offer Fund it, Shrink it, or Not now.
   - id: funding-ask
     kind: question
@@ -258,7 +288,7 @@ produce:
       the full list costs, and what was cut to fit. Offer Fund the gap, or
       Run the smaller week.
 
-done_when: "A project titled Week {{week}} exists with a PLAN section, every funded item is a planned task in it, the card of an open run, or listed there as waiting on the board's yes, and #announcements has this week's goals post."
+done_when: "A project titled Week {{week}} exists with a PLAN section, every funded item is a planned task in it, the card of an open run, or listed there as waiting on the board's yes, #announcements has this week's goals post, and board/guidance.md holds every answer the board gave since last Monday."
 report: |
   WEEK {{week}} PLANNED. The three goals, one line each with its proof.
   FUNDED. Items by area, with keys. Runs started, by name. Whose ideas they were.

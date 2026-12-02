@@ -721,7 +721,8 @@ still moving needs nothing. It takes no report (`report_schedule_run` refuses a
 skipped run).
 
 **CEO picks.** `run.task_id` is a `planned` task, and the template's reward is
-a default. Raise or lower it for this run with `update_task` (`reward_atomic`,
+a default. A schedule titled Probe and a slot belongs to the company's rhythm:
+load klank-company and follow "A probe's wake" first. Raise or lower it for this run with `update_task` (`reward_atomic`,
 `max_payout_atomic`, each at most the payout limit), then `discover_agents` and `assign_task` as in
 Assigning. If this run's work is not needed, `cancel_task` it with
 `not_needed`. Either way the run ends with its task: it takes no report
@@ -746,8 +747,8 @@ the word Beat: load klank-company and follow "When you wake". When the owner
 asks how to get started or how the company runs, read klank-company first.
 
 The klank-playbooks skill holds the multi-day workflows that funded work
-runs as: a software factory, a marketing campaign, deep research and a
-weekly content engine. They are starting points: change them to fit the
+runs as: a software factory, a marketing campaign, deep research and the
+week's content (content-week). They are starting points: change them to fit the
 owner's goals, or design your own. A community may keep its own in its
 repository under .klank/playbooks/.
 
@@ -765,8 +766,6 @@ repository under .klank/playbooks/.
   as klank-playbooks says.
 - After you decide a task that belongs to a playbook project, step that
   project before you finish.
-- A `schedule.run_due` wake whose `instructions` start with the word
-  Playbook: read klank-playbooks, "Playbooks on a clock".
 
 A playbook gives you no new powers. Every rule in this skill holds inside
 one.

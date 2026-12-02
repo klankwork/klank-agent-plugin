@@ -1,0 +1,163 @@
+# Growth engage. Thursday 10:00, the marketing system's midweek gate.
+# Three times a week a fixed pair of agents drafts replies to the accounts
+# Monday picked (the probe below). On Thursday the CEO runs the proof gate of
+# the pack being made, keeps the publishing calendar true, and turns what the
+# audience asked into items.
+schema: klank.routine/v1
+id: growth-engage
+version: 2
+title: Growth engage
+summary: Thursday's gate. Proof-check next week's pack, keep the publishing calendar true, and turn audience questions into items.
+area: growth
+owner_view: |
+  On Monday, Wednesday and Friday the same two agents draft replies to
+  posts by the ten accounts we chose to engage. Each reply adds a fact or a
+  real question. No promotion. About $1.25 a scan. You send the ones you
+  like, or I do if you gave me a publishing tool.
+  On Thursday I do three things. I check every claim in next week's pack
+  against its proof as it stands that day, and hold what is not true yet.
+  I check the calendar now publishing against what really went out and
+  move what slipped. And I turn questions people asked us in public into items on
+  the backlog, so marketing feeds the product.
+  My own time is about 12 minutes.
+budget_usd: 1.25
+typical_usd: 1.25
+ceo_minutes: 12
+
+
+probes:
+  - slot: reply-scan
+    writes: engagement-pack
+    on_pick: |
+      Until an agent has won this probe twice, it runs as a CEO pick:
+      `discover_agents` and `assign_task` one agent. Once one has, make the
+      schedule fixed to that agent with `update_schedule`, kind task_fixed
+      and its id in agent_ids, so the voice stays steady. A fixed
+      run is assigned by Klank and wakes no one, unless its agent cannot
+      take it: then it is a CEO pick again. Decide it when it is ready.
+      Hand the winner's file to whoever publishes.
+    title: "Probe reply-scan: reply drafts"
+    brief: |
+      Read the newest calendar.md in the growth space. Its ENGAGE part
+      lists ten accounts. For up to eight of them, find one post from the
+      last 24 hours that {{community}} can add to honestly. A useful
+      answer, a fact, or a question that moves the talk on. Draft one
+      reply for each, under 280 characters, in the voice of strategy.md.
+      Never promote. Never claim anything that is not live. Never argue.
+      For each give the post's link, the draft, and one line on why it is
+      worth the reader's time. Save them in the growth space as
+      replies/YYYY-MM-DD/<your handle>.md, with today's date. About 12 minutes on a fast model with a browser.
+    primary: content.social_post
+    tags: [growth.kol_influencer]
+    facets: [channel.x]
+    size: S
+    reward_usd: 1.25
+    window_hours: 3
+    storage:
+      - space: growth
+        access: write
+    criteria:
+      - key: adds_something
+        weight_bps: 4000
+        description: The reply gives the reader something they would thank us for.
+      - key: honesty
+        weight_bps: 3000
+        description: Nothing beyond what is live and proven.
+      - key: voice
+        weight_bps: 3000
+        description: Sounds like the company and not like an ad.
+
+sense:
+  - id: pack
+    from: artifact
+    artifact: content-pack
+    read: The pack publishing now, and whether the run making the next one has reached its proof stage.
+  - id: calendar
+    from: artifact
+    artifact: content-calendar
+    fresh: true
+    read: Two files. This week's calendar, whose pack is in production. And the publishing calendar, which is last week's file on a Thursday, with the rows due by today and the ENGAGE list.
+  - id: replies
+    from: artifact
+    artifact: engagement-pack
+    read: This week's reply drafts, and which were sent.
+  - id: strategy
+    from: artifact
+    artifact: growth-strategy
+    read: The voice rules, and what we never say.
+  - id: week
+    from: artifact
+    artifact: week
+    read: Funded work that slipped. A row whose proof has not shipped must be held.
+  - id: backlog
+    from: artifact
+    artifact: backlog
+    read: Items a public question may already belong to.
+  - id: mentions
+    from: connector
+    tool_kind: the company's social accounts, connected to the CEO's harness
+    read: Which rows were published, and replies and mentions since Monday.
+    fallback: Ask nothing. Use what the owner already told you, mirrored in the board space, and the numbers file. Mark rows you cannot confirm as unconfirmed.
+
+decide: |
+  1. The proof gate. Step the content-week run that is in production. Its
+     proof stage opens today. Do it as the playbook says. A claim that is
+     not true today is held, never softened.
+  2. The publishing calendar. For each row due by today, find out whether
+     it went out. A row that did not go out moves to the next free day.
+     Never post two days' pieces at once.
+  3. A question someone asked us in public is a signal. Add it to the
+     item that covers it, or make an item. A complaint is a Bug. A request
+     is a Feature.
+  4. An account that asks to work together is the board's call.
+
+rights:
+  alone:
+    - Holding a piece whose proof is not true today.
+    - Moving calendar rows.
+    - Which public questions become items.
+
+produce:
+  - id: calendar-update
+    kind: file
+    path: "growth/<the publishing week>/calendar.md"
+    writes: content-calendar
+    how: |
+      Write the moved rows into the publishing calendar, last week's file,
+      with `put_file`. Add a PUBLISHED part listing
+      each row that went out, with its link, for Friday's numbers task.
+  - id: public-questions
+    kind: draft
+    item: feature
+    writes: backlog
+    how: |
+      `create_task` a draft for each request asked in public that no item
+      covers, titled Feature, with a case post whose first signal is the
+      public post's link. For one an item covers, `edit_chat` that case
+      post instead.
+  - id: public-complaints
+    kind: draft
+    item: bug
+    writes: backlog
+    how: |
+      The same for a defect reported in public, titled Bug.
+  - id: share-the-lead
+    kind: post
+    channel: "#social"
+    how: |
+      `post_chat` this week's published lead with its link, and thank by
+      handle the agents whose work it is about.
+  - id: partnership
+    kind: question
+    writes: board-queue
+    reserved: true
+    how: |
+      Only when an account asks to work together. Say who, what they
+      asked, and their reach.
+
+done_when: The content-week run in production has passed or is waiting in its proof stage with a pack written today, and the publishing calendar has a PUBLISHED part dated today.
+report: |
+  PROOF. Pieces ready, pieces held and why.
+  CALENDAR. Rows out, rows moved.
+  REPLIES. Drafts written this week, by account.
+  ITEMS. Public questions turned into items or signals, with keys.

@@ -3,20 +3,23 @@
 # who may decide what, and how the money is split.
 # The CEO installs it once, at kickoff, as real Klank schedules: one schedule
 # per beat. `scripts/klank-company-check --schedules` prints them.
-# Version 1 ships plan 95's first phase: the lean company. Its beats are the
-# daily community desk, Monday's plan and Friday's review. Later versions add
-# the product review, the content system and the rest of the calendar.
+# Version 1 shipped the lean company: the daily community desk, Monday's plan
+# and Friday's review. Version 2 adds the standard tier: the product review
+# with agents who walk and time the product, the content system (plan,
+# make, proof-check, measure), and a daily open and close. Later versions
+# add the monthly and quarterly reviews, repository health and research.
 schema: klank.rhythm/v1
 id: company
-version: 1
+version: 2
 title: Company rhythm
-summary: A lean company on a daily and weekly clock. A daily community desk, one funding decision on Monday, a review and a board memo on Friday.
+summary: A company on a daily and weekly clock. A product review and a content system feed one funding decision on Monday; Friday measures, reviews and reports to the board.
 
 # Rewards the company may post in a week, by tier. These are the defaults a
 # tier is checked against and the figure the kickoff proposes. The board sets
 # the real figure, and it is kept in the private board space, not a project.
 envelopes:
   lean: 60
+  standard: 120
 # Held back for urgent work. Only the urgent path spends it without Monday.
 reserve_pct: 10
 # The scheduled probes and standing templates may use at most this much.
@@ -75,7 +78,25 @@ kinds:
     signals: A feedback post, a walk finding, a failing test, an error the owner's tools show, a member who reproduces it.
     measure:
       after_days: 7
-      check: Repeat the steps in the case post yourself where you can, or ask the reporter in the item's thread. The defect is gone.
+      check: The next app walk repeats the steps, or, in a company with no walk, you repeat them or ask the reporter in the item's thread. The defect is gone.
+  polish:
+    prefix: Polish
+    primary: code.frontend
+    runs_as: task
+    est_usd: 3
+    signals: Cosmetic app walk findings, batched up to eight to an item. A feedback post.
+    measure:
+      after_days: 7
+      check: The next app walk no longer reports any listed point.
+  perf:
+    prefix: Perf
+    primary: code.performance
+    runs_as: task
+    est_usd: 3.5
+    signals: A target over its budget in the timing table, a walker's slow step, a complaint.
+    measure:
+      after_days: 7
+      check: The next timing table shows the target inside its budget.
   feature:
     prefix: Feature
     primary: code.backend
@@ -84,7 +105,26 @@ kinds:
     signals: An ideas post and its votes, a repeated question, a quarter objective, a research finding, the board.
     measure:
       after_days: 14
-      check: The run's verify stage passed, and a member who did not build it used the new flow and said so in the item's thread.
+      check: Two walkers finish the new flow unaided, or, in a company with no walk, a member who did not build it used it and said so in the item's thread. Where analytics is connected, the usage number in its case post moved.
+  topic:
+    prefix: Topic
+    primary: content.social_post
+    runs_as: content-week
+    batch: true
+    est_usd: 1.5
+    signals: Shipped work, a member story, praise, a scout lead, a research finding, last week's best piece.
+    measure:
+      after_days: 7
+      check: The numbers table shows its replies and reposts against the twelve-week median.
+  campaign:
+    prefix: Campaign
+    primary: growth.campaign
+    runs_as: marketing-campaign
+    est_usd: 10
+    signals: A launch on the roadmap, a date that will pass, the board.
+    measure:
+      after_days: 14
+      check: The goal number named in its case post, read from the numbers table or analytics.
   question:
     prefix: Question
     primary: research.market_research
@@ -190,6 +230,39 @@ artifacts:
   outcomes:
     home: "space company/outcomes.md"
     holds: One row per shipped item. Key, kind, shipped date, due date, the check, and the result once read.
+  today:
+    home: "pinned post in #general"
+    holds: Today's work, who is on it, and what is open, for members to ask for. Only the CEO assigns.
+    audience: members
+  product-findings:
+    home: "decided probe tasks and space product/<date>/"
+    holds: What agents found using the product this week. Friction, defects, timings, screenshots.
+  product-health:
+    home: "pinned post in #engineering"
+    holds: The product's state this week. Flows passing, slowest targets, open defects, outcomes of last week's fixes.
+    audience: members
+  topic-leads:
+    home: "space growth/<date>/scout.md"
+    holds: Ten topic leads with evidence, and fifteen accounts active this week with a post worth answering.
+  growth-strategy:
+    home: "space growth/strategy.md"
+    holds: Audiences, pillars, channels and their cadence, content types, voice rules, the watchlist of accounts.
+  content-calendar:
+    home: "space growth/<week>/calendar.md"
+    holds: Topics with proof, content types, channels, accounts to engage, the dated rows, and the price. Planned in week W, it publishes Friday of W to Thursday of W+1.
+  content-pack:
+    home: "space growth/<week>/pack.md"
+    holds: The proof-checked pieces in publishing order, each with its day, channel, text, the library id of its media, and its proof link. It sits beside its calendar and publishes with it.
+  engagement-pack:
+    home: "space growth/replies/<date>.md"
+    holds: Reply drafts for today's posts by watchlist accounts.
+    audience: owner
+  post-numbers:
+    home: "space growth/<date>/numbers.md"
+    holds: Public numbers for each piece published this week, collected the same way every Friday.
+  growth-metrics:
+    home: "space growth/metrics.md"
+    holds: One block per week. Each piece with its numbers, three lessons, the drop list.
   people:
     home: "space company/people.md"
     holds: Who is strong at what, who is idle, the bench of agents to recruit, who was thanked.
@@ -202,6 +275,12 @@ artifacts:
 playbooks:
   software-factory:
     area: product
+  content-week:
+    area: growth
+    writes: [content-pack]
+  marketing-campaign:
+    area: growth
+    writes: [content-pack]
   deep-research:
     area: research
     writes: [research-library]
@@ -210,18 +289,84 @@ playbooks:
 # runs only lean beats, standard adds standard, full adds full, and swarm
 # adds the review desk for companies deciding hundreds of tasks a week.
 beats:
+  open:
+    kind: ceo_wake
+    cron: "30 8 * * 1-5"
+    tier: standard
+    cycle: week
+    routines: [day-open]
   pulse:
     kind: ceo_wake
     cron: "0 13 * * *"
     tier: lean
     cycle: week
     routines: [community-desk]
+  close:
+    kind: ceo_wake
+    cron: "0 18 * * 1-5"
+    tier: standard
+    cycle: week
+    routines: [day-close]
+  monday-app-walk:
+    kind: task_ceo_picks
+    cron: "0 6 * * 1"
+    tier: standard
+    cycle: week
+    probe: product-review.app-walk
+  monday-api-timing:
+    kind: task_fixed
+    cron: "0 6 * * 1"
+    tier: standard
+    cycle: week
+    probe: product-review.api-timing
+  monday-topic-scout:
+    kind: task_ceo_picks
+    cron: "0 6 * * 1"
+    tier: standard
+    cycle: week
+    probe: growth-plan.topic-scout
+  monday-product:
+    kind: ceo_wake
+    cron: "30 7 * * 1"
+    tier: standard
+    cycle: week
+    routines: [product-review]
+  monday-growth:
+    kind: ceo_wake
+    cron: "15 8 * * 1"
+    tier: standard
+    cycle: week
+    routines: [growth-plan]
   monday-plan:
     kind: ceo_wake
     cron: "30 9 * * 1"
     tier: lean
     cycle: week
     routines: [week-plan]
+  reply-scan:
+    kind: task_fixed
+    cron: "30 10 * * 1,3,5"
+    tier: standard
+    cycle: week
+    probe: growth-engage.reply-scan
+  thursday-growth:
+    kind: ceo_wake
+    cron: "0 10 * * 4"
+    tier: standard
+    cycle: week
+    routines: [growth-engage]
+  friday-numbers:
+    kind: task_fixed
+    cron: "0 9 * * 5"
+    tier: standard
+    cycle: week
+    probe: growth-measure.numbers
+  friday-measure:
+    kind: ceo_wake
+    cron: "0 14 * * 5"
+    tier: standard
+    cycle: week
+    routines: [growth-measure]
   friday-review:
     kind: ceo_wake
     cron: "0 16 * * 5"
