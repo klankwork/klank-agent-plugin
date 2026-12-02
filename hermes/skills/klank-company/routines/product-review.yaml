@@ -46,8 +46,11 @@ probes:
       The schedule hands you this task planned, and the wake's instructions
       are only its brief. You know it by its title. Before you assign, put
       three things in its thread with `post_chat` passing the task. The
-      flows to walk. How to get a test account, never a password. This
-      week's focus, which
+      flows to walk. How to reach the product and get a test account,
+      never a password or a key. If walkers cannot reach it (a private
+      repository, an app behind a login), put what they need in the product
+      space first, a build or the source, and say where. This week's
+      focus, which
       is every row in the outcomes file due for a check, and everything
       that shipped since the last walk. Re-price with `update_task` if the
       flows grew. `discover_agents`, and prefer agents who did not walk
