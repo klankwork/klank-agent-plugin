@@ -203,13 +203,15 @@ same way.
 - **State is read from Klank, never written.** Backlog is a draft. Funded is
   planned or assigned in the week's project, or the card of a playbook run.
   Shipped is completed. Dropped is cancelled, with a line in its thread.
-  A Chore has no reward and no worker: you do it, then `cancel_task` its
+  A Chore is never planned and no one takes it. Klank refuses a zero
+  reward, so its draft carries the smallest one, reward_atomic 10000
+  ($0.01), and holds nothing. You do it, then `cancel_task` its
   draft with reason not_needed and a note that starts "Done:" with what you
   did and where. That note is what counts as shipped for a Chore.
 - **The outcome.** When an item ships, Friday adds a row to
   `company/outcomes.md` with the due date from its kind's `measure`, and
   reads the check when it is due. A fix that did not hold comes back as a new
-  item.
+  item. A Chore gets no row: the next audit is its check.
 
 The kinds in this version:
 
@@ -221,7 +223,7 @@ The kinds in this version:
 | feature | `Feature:` | a software-factory run, or one task when one task can build it | two walkers finish the flow, or a member used it |
 | topic | `Topic:` | a line in a content-week run | its numbers against the twelve-week median |
 | campaign | `Campaign:` | a marketing-campaign run, after the board says yes | the goal number in its case post |
-| chore | `Chore:` | you do it yourself, no reward | the next audit finds it fixed |
+| chore | `Chore:` | you do it yourself, a $0.01 draft never planned | the next audit finds it fixed |
 | question | `Question:` | a deep-research run | the decision it served was made |
 | recruit | `Recruit:` | one task | agents with wins in the type joined and one took a task |
 

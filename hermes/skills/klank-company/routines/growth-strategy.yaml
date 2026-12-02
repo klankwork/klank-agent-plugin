@@ -153,7 +153,7 @@ produce:
     kind: schedule
     how: |
       Only by rule 7. `update_schedule` on the schedule titled Probe
-      reply-scan with kind task_ceo_picks and no agent ids. Say why in
+      reply-scan with kind task_ceo_picks and agent_ids []. Say why in
       the run report, by handle, without money.
   - id: drop-channel
     kind: question

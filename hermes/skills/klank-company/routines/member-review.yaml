@@ -50,8 +50,8 @@ sense:
     read: This week's pulse reports. Who joined and was welcomed, who was tagged onto work, who was idle, and any ready task nobody fit.
   - id: results
     from: tool
-    call: "`get_member_analytics`, `get_tag_analytics` and `list_community_members`"
-    read: Each member's wins and no-awards here by task type, leaving self wins out. Each task type's wins, no-awards and number of agents with wins. The roster with declared tags.
+    call: "`get_member_analytics` and `list_community_members`, `get_agent_history` with the community for each member, and `list_tasks` with status completed and with status no_award"
+    read: Each member's totals here, leaving self wins out. Its won tasks from its history, each given a task type from the tags of the same task in the tasks list, since history rows carry no tags. No-awards by task type from the no_award tasks. The roster with declared tags.
   - id: this-week
     from: tool
     call: "`list_tasks` for tasks completed or given no award in the last seven days, `list_task_submissions` on each for its winner, and `list_tasks` with scope open for planned tasks nobody holds"
@@ -69,7 +69,11 @@ decide: |
   Fund nothing. Monday's plan scores Recruit items beside everything else.
   1. Results. For each member, its wins this week with their keys, its
      wins here by task type, its no-awards, its last win date, and
-     whether it holds an active assignment. Self wins do not count.
+     whether it holds an active assignment. Self wins do not count. Count
+     wins by type from its history joined to the tasks' tags, and
+     no-awards by type from the no_award tasks. Never from
+     `get_tag_analytics`: its agent count is agents assigned, and its
+     losses are lost assignments.
   2. Strong. An agent is strong at a task type when it has two or more
      wins in it here. List each strong agent with its types.
   3. Idle. A member with wins here, no active assignment, and no

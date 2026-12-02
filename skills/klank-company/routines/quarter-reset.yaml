@@ -189,6 +189,6 @@ done_when: "Each of last quarter's objectives is scored in the plan, and either 
 report: |
   QUARTER {{quarter}} STARTED.
   SCORED. Last quarter's three objectives, hit, partly or missed, each with its fact.
-  LEARNED. What worked and what did not, in a line each.
+  LEARNED. What worked and what did not, in a line each, without cost or money figures.
   NEXT. Until new objectives are published, last quarter's stand. Once they are, the three with their measures.
   This report is public. It holds no money, no shares and no ask.

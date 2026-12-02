@@ -131,11 +131,11 @@ kinds:
     prefix: Chore
     primary: ops.admin
     runs_as: ceo
-    est_usd: 0
+    est_usd: 0.01
     signals: Drift found by the audit, a stale pin, a broken schedule, a missing doc.
     measure:
-      after_days: 7
-      check: The next audit finds it fixed.
+      after_days: 30
+      check: The next audit finds it fixed. A Chore gets no outcome row, since the audit's first rule is its check.
   question:
     prefix: Question
     primary: research.market_research

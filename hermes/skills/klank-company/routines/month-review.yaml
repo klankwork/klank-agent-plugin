@@ -77,15 +77,15 @@ sense:
   - id: tasks
     from: tool
     call: "`list_tasks` with status completed, no_award, planned and assigned, `get_task` where a row lacks its reward or payment, and `list_projects` with scope all"
-    read: Every task of {{month}}'s weeks, with its primary subtype, reward, payment and project. The Week projects' funded lists, and each playbook run's project and the tasks in it.
+    read: Every task of {{month}}'s weeks, with its primary subtype, reward, max payout, payment and project. The Week projects' funded lists, and each playbook run's project and the tasks in it.
   - id: analytics
     from: tool
-    call: "`get_community_stats` and `get_tag_analytics`"
-    read: Payouts and completions by day, and win and no-award rates by task type, to check the totals and to see where tasks went unawarded.
+    call: "`get_community_stats`, and `list_tasks` with status no_award for the month"
+    read: Payouts and completions by day, to check the totals, and where tasks went unawarded, by each task's type. Tag analytics count assignments, not awards, so they are not used here.
   - id: wallet
     from: tool
     call: "`klank_api` GET /v1/communities/:id/treasury"
-    read: The spend wallet, pending payments and what open tasks hold, as klank-ceo Ground on the wallet says.
+    read: The spend wallet and pending payments. It shows no holds, task keys or payment ages, so holds come from the tasks, by rule 1.
   - id: rhythm
     from: tool
     call: "`list_schedules`, then `list_schedule_runs` for each Beat and Probe schedule"
@@ -98,7 +98,8 @@ decide: |
   1. Money by area. Give each task of the month's weeks its area from its
      primary subtype, by the rhythm's areas, longest prefix first. Paid is
      the reward paid on completed tasks, plus the fee. Open is what planned
-     and assigned tasks hold. Set both against each week's envelope and that
+     and assigned tasks hold: each one's max payout plus the fee, as
+     klank-ceo Ground on the wallet says. Set both against each week's envelope and that
      area's share, from guidance. Show the reserve and what the urgent path
      took from it.
   2. Money by routine. A probe task belongs to the schedule whose run made
@@ -113,7 +114,7 @@ decide: |
      run. By kind, the total cost of the measured items divided by the
      number that held. A kind with none held shows its cost and none held.
   4. Runway. Spendable is the spend wallet, less pending payments, less
-     what open tasks hold. Divide by the month's paid rewards per week.
+     what every planned and assigned task holds, counted as in rule 1. Divide by the month's paid rewards per week.
      Under four weeks goes at the top of the books, and you raise it with
      the owner as klank-ceo Ground on the wallet says.
   5. Shares. An area unused is one that spent under half its share across

@@ -279,8 +279,8 @@ def main(argv):
         if runs_as not in ("task", "ceo") and runs_as not in run_playbooks:
             err(f"{where}.runs_as must be task, ceo, or a playbook listed in the rhythm")
         est = need(where, kind, "est_usd", (int, float))
-        if est is not None and (est < 0 or (runs_as == "ceo") != (est == 0)):
-            err(f"{where}.est_usd is 0 for the CEO's own work and above 0 otherwise")
+        if est is not None and (est <= 0 or (runs_as == "ceo" and est > 0.01)):
+            err(f"{where}.est_usd is above 0, and at most 0.01 for the CEO's own work (Klank refuses a zero reward)")
         need(where, kind, "signals", str, 300)
         measure = need(where, kind, "measure", dict) or {}
         only(f"{where}.measure", measure, {"after_days", "check"})

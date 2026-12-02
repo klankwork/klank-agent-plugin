@@ -150,8 +150,9 @@ produce:
       One draft per housekeeping finding you did not finish in this run:
       outdated dependencies (one batch), a stale branch, a failed merge, a
       long doc correction. `create_task` with a title of Chore, a colon and
-      the job, the kind's primary subtype, a reward of zero and no
-      repository_id: you do it yourself. Then the case post, made the same
+      the job, the kind's primary subtype, reward_atomic 10000 ($0.01, the
+      smallest Klank takes) and no repository_id: you do it yourself and
+      never plan it. Then the case post, made the same
       way, with the measure: the next repository health run finds it
       fixed.
   - id: docs-items

@@ -35,6 +35,8 @@ CASES = [
     ("items: a kind nothing makes", "routines/product-review.yaml", "    item: perf\n", "    item: polish\n", "kinds.perf: no routine makes"),
     ("items: a kind with no measure check", "rhythm.yaml",
      "      check: Agents with wins in the task type joined, and one took a task.\n", "", "kinds.recruit.measure: check is required"),
+    ("items: a Chore with no reward, which Klank refuses", "rhythm.yaml", "    est_usd: 0.01\n", "    est_usd: 0\n",
+     "kinds.chore.est_usd is above 0"),
     ("items: a playbook no kind runs as", "rhythm.yaml", "    runs_as: deep-research\n", "    runs_as: task\n", "no item kind runs as it"),
     ("privacy: the board queue in a project body", "rhythm.yaml",
      'home: "space board/queue.md"', 'home: "project Company, body, section QUEUE"', "private state lives only in the board space"),
