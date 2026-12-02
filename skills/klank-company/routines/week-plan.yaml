@@ -209,7 +209,10 @@ produce:
       When the content week is funded, start one content-week run for
       {{week}} from this morning's calendar file, with the keys of its
       Topic items on the params line. If growth's money does not cover
-      it, cut the clip, then the cards, and fund what is left.
+      it, cut the clip, then the cards, and fund what is left. When the
+      board approved the funded list with this calendar on it, that was
+      its look at the calendar: set calendar_approval false on the
+      params line, so the run does not ask again.
   - id: fund-research
     kind: run
     playbook: deep-research
