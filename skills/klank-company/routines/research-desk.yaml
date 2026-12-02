@@ -1,0 +1,40 @@
+# Stub. Wiring, money and time only, so the whole rhythm can be checked.
+# A full spec adds owner_view, decide, rights, how, done_when and report.
+schema: klank.routine/v1
+id: research-desk
+version: 2
+status: stub
+title: Research desk
+summary: Thursday. Turn open decisions into Question items, and finished reports into Feature and Topic items with the report as the signal.
+area: research
+budget_usd: 0
+typical_usd: 0
+ceo_minutes: 8
+sense:
+  - id: s1
+    from: artifact
+    artifact: backlog
+  - id: s2
+    from: artifact
+    artifact: week
+  - id: s3
+    from: artifact
+    artifact: strategy
+  - id: s4
+    from: artifact
+    artifact: research-library
+  - id: s5
+    from: artifact
+    artifact: outcomes
+produce:
+  - id: question-items
+    kind: draft
+    item: question
+    writes: backlog
+  - id: report-items
+    kind: draft
+    item: feature
+    writes: backlog
+  - id: findings-post
+    kind: post
+    channel: "#strategy"

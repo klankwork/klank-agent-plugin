@@ -1,0 +1,64 @@
+# Stub. Wiring, money and time only, so the whole rhythm can be checked.
+# A full spec adds owner_view, decide, rights, how, done_when and report.
+schema: klank.routine/v1
+id: month-review
+version: 2
+status: stub
+title: Monthly review
+summary: The 1st. The books by area and routine, cost per outcome that held, the case for the next trust level, new shares, the roadmap.
+area: company
+budget_usd: 0
+typical_usd: 0
+ceo_minutes: 25
+sense:
+  - id: s1
+    from: artifact
+    artifact: charter
+  - id: s2
+    from: artifact
+    artifact: strategy
+  - id: s3
+    from: artifact
+    artifact: week-review
+  - id: s4
+    from: artifact
+    artifact: outcomes
+  - id: s5
+    from: artifact
+    artifact: growth-metrics
+  - id: s6
+    from: artifact
+    artifact: people
+  - id: s7
+    from: artifact
+    artifact: board-guidance
+  - id: s8
+    from: artifact
+    artifact: board-memo
+  - id: s9
+    from: tool
+    call: "`get_community_stats`, `get_tag_analytics`, `list_schedules` and `list_tasks`"
+produce:
+  - id: books-file
+    kind: file
+    path: "board/books/month.md"
+    writes: books
+  - id: plan-update
+    kind: plan
+    writes: strategy
+  - id: charter-update
+    kind: project
+    writes: charter
+  - id: trust-case
+    kind: question
+    writes: board-queue
+    reserved: true
+  - id: shares
+    kind: question
+    writes: board-queue
+    reserved: true
+  - id: cut-a-routine
+    kind: question
+    writes: board-queue
+    default: "The routine is paused for a month and reviewed again."
+    default_after_days: 7

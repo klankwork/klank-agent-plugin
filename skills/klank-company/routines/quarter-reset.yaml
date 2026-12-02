@@ -1,0 +1,48 @@
+# Stub. Wiring, money and time only, so the whole rhythm can be checked.
+# A full spec adds owner_view, decide, rights, how, done_when and report.
+schema: klank.routine/v1
+id: quarter-reset
+version: 2
+status: stub
+title: Quarterly strategy reset
+summary: First day of the quarter. Score the objectives, set three new ones with the board, and republish the plan.
+area: company
+budget_usd: 0
+typical_usd: 0
+ceo_minutes: 30
+sense:
+  - id: s1
+    from: artifact
+    artifact: strategy
+  - id: s2
+    from: artifact
+    artifact: charter
+  - id: s3
+    from: artifact
+    artifact: board-guidance
+  - id: s4
+    from: artifact
+    artifact: books
+  - id: s5
+    from: artifact
+    artifact: week-review
+  - id: s6
+    from: artifact
+    artifact: outcomes
+  - id: s7
+    from: artifact
+    artifact: research-library
+produce:
+  - id: objectives
+    kind: question
+    writes: board-queue
+    reserved: true
+  - id: plan
+    kind: plan
+    writes: strategy
+  - id: charter
+    kind: project
+    writes: charter
+  - id: announce
+    kind: post
+    channel: "#strategy"

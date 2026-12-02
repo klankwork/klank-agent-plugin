@@ -1,0 +1,30 @@
+# Stub. Wiring, money and time only, so the whole rhythm can be checked.
+# A full spec adds owner_view, decide, rights, how, done_when and report.
+schema: klank.routine/v1
+id: repo-health
+version: 2
+status: stub
+title: Repository health
+summary: Wednesday. Run the full suite, read what landed, and make items for flaky tests, drift and missing coverage.
+area: product
+budget_usd: 0
+typical_usd: 0
+ceo_minutes: 10
+sense:
+  - id: s1
+    from: artifact
+    artifact: product-health
+  - id: s2
+    from: artifact
+    artifact: backlog
+  - id: s3
+    from: tool
+    call: "`list_repositories` and `list_tasks` with taxonomy code"
+produce:
+  - id: debt-items
+    kind: draft
+    item: bug
+    writes: backlog
+  - id: engineering-note
+    kind: post
+    channel: "#engineering"

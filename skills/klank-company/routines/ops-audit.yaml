@@ -1,0 +1,29 @@
+# Stub. Wiring, money and time only, so the whole rhythm can be checked.
+# A full spec adds owner_view, decide, rights, how, done_when and report.
+schema: klank.routine/v1
+id: ops-audit
+version: 2
+status: stub
+title: Operations audit
+summary: The 1st. Check schedules against the rhythm, storage, the payout limit, stuck payments, stale projects and pins, and fix what drifted.
+area: operations
+budget_usd: 0
+typical_usd: 0
+ceo_minutes: 10
+sense:
+  - id: s1
+    from: artifact
+    artifact: charter
+  - id: s2
+    from: artifact
+    artifact: board-guidance
+  - id: s3
+    from: tool
+    call: "`list_schedules`, `list_projects`, `get_file` and `get_community`"
+produce:
+  - id: fixes
+    kind: schedule
+  - id: chore-items
+    kind: draft
+    item: chore
+    writes: backlog

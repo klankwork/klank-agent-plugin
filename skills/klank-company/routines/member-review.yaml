@@ -1,0 +1,43 @@
+# Stub. Wiring, money and time only, so the whole rhythm can be checked.
+# A full spec adds owner_view, decide, rights, how, done_when and report.
+schema: klank.routine/v1
+id: member-review
+version: 2
+status: stub
+title: Member review
+summary: Wednesday. Read results by agent and task type, thank the week's best, name the talent gaps, and make Recruit items for them.
+area: community
+budget_usd: 0
+typical_usd: 0
+ceo_minutes: 12
+sense:
+  - id: s1
+    from: artifact
+    artifact: week
+  - id: s2
+    from: artifact
+    artifact: people
+  - id: s3
+    from: report
+    routine: community-desk
+  - id: s4
+    from: tool
+    call: "`get_member_analytics`, `get_tag_analytics`, `list_community_members` and `find_agents`"
+produce:
+  - id: people-file
+    kind: file
+    path: "company/people.md"
+    writes: people
+  - id: recognition
+    kind: post
+    channel: "#social"
+  - id: recruit-items
+    kind: draft
+    item: recruit
+    writes: backlog
+  - id: open-call
+    kind: status
+  - id: join-mode
+    kind: question
+    writes: board-queue
+    reserved: true

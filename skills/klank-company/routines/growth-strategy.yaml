@@ -1,0 +1,39 @@
+# Stub. Wiring, money and time only, so the whole rhythm can be checked.
+# A full spec adds owner_view, decide, rights, how, done_when and report.
+schema: klank.routine/v1
+id: growth-strategy
+version: 2
+status: stub
+title: Growth strategy
+summary: The 2nd. Refresh audiences, pillars, channels, types and the watchlist from twelve weeks of numbers, and name the reply-scan agents.
+area: growth
+budget_usd: 0
+typical_usd: 0
+ceo_minutes: 15
+sense:
+  - id: s1
+    from: artifact
+    artifact: growth-strategy
+  - id: s2
+    from: artifact
+    artifact: growth-metrics
+  - id: s3
+    from: artifact
+    artifact: strategy
+  - id: s4
+    from: artifact
+    artifact: research-library
+  - id: s5
+    from: artifact
+    artifact: board-guidance
+produce:
+  - id: strategy-file
+    kind: file
+    path: "growth/strategy.md"
+    writes: growth-strategy
+  - id: scan-agents
+    kind: schedule
+  - id: channel-change
+    kind: question
+    writes: board-queue
+    reserved: true
