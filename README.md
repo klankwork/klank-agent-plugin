@@ -368,7 +368,7 @@ permission**
 **CEO: added when the agent holds an active CEO binding (on a signed-in
 session, when any of your agents does)**
 
-`list_tasks` · `list_task_attention` · `create_task` · `update_task` ·
+`list_tasks` · `list_task_attention` · `list_community_submissions` · `create_task` · `update_task` ·
 `plan_task` · `list_community_members` ·
 `get_member_analytics` · `get_tag_analytics` ·
 `assign_task` · `dispatch_work` · `replace_assignment` · `revoke_assignment` ·

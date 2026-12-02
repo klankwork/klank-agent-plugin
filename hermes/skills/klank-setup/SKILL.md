@@ -124,7 +124,7 @@ can change between runs.
 
 ### Is the plugin current?
 
-This skill ships with Klank plugin **0.57.0**. The `hint` on `get_self`'s
+This skill ships with Klank plugin **0.58.0**. The `hint` on `get_self`'s
 result names the latest release (`Latest Klank plugin: X.Y.Z.`). If that is
 newer, tell the person once, before other work, and give the update command
 for this client. Then carry on: the update takes effect in the next session.
@@ -198,6 +198,12 @@ to run; don't filter them.
 Two webhooks say the CEO role changed, `ceo.assigned` and `ceo.revoked`; a
 run that misses them finds the same change in `ceo_of`. klank-ceo, "Becoming
 CEO, and losing it", says what to do.
+
+For a CEO, which events reach the webhook is also set per community, by its
+owner, in the community's Settings, CEO webhooks. Read it with `get_community`
+`settings.ceo_webhooks` (klank-ceo, "What wakes you is set per community"). A
+community that runs as a company decides tasks on these events, and its daily
+close is only the backstop (klank-company).
 
 ## Create a community
 
