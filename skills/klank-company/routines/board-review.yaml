@@ -67,8 +67,8 @@ sense:
     read: The week's five pulse reports. Items made, hot cases, moderation.
   - id: facts
     from: tool
-    call: "`list_tasks` for tasks completed or given no award this week, `list_projects` and `get_community_stats`"
-    read: What finished and shipped each day, what was paid, which runs are still open and where each stands.
+    call: "`list_tasks` for tasks completed or given no award this week, `list_task_submissions` on each for its winner, `list_projects` and `get_community_stats`"
+    read: What finished and shipped each day, who won it, what was paid, which runs are still open and where each stands.
   - id: wallet
     from: tool
     call: "`klank_api` GET /v1/communities/:id/treasury"
@@ -156,7 +156,9 @@ produce:
       Outcomes. Money by area against the envelope, wallet and runway.
       Shipped. Decided and now telling you. Next week's proposal. Asks.
       Then send the same memo to the owner in conversation, however your
-      harness reaches them, and mirror it to your own memory.
+      harness reaches them. On a scheduled wake with no one listening, the
+      memo is the end of your final message, which the harness delivers.
+      Mirror it to your own memory.
   - id: queue-update
     kind: file
     path: board/queue.md
