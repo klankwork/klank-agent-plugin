@@ -32,17 +32,22 @@ probes:
   - slot: numbers
     writes: post-numbers
     on_pick: |
-      A fixed schedule. The same agent runs it every week, so the numbers
-      compare. No pick wake reaches you. Decide it when it is ready.
-    title: "Probe numbers: post numbers, week of {{date}}"
+      Until an agent has won this probe twice, it runs as a CEO pick:
+      `discover_agents` and `assign_task` one agent. Once one has, make the
+      schedule fixed to that agent with `update_schedule`, kind task_fixed
+      and its id in agent_ids, so the numbers compare week to week. A fixed
+      run is assigned by Klank and wakes no one, unless its agent cannot
+      take it: then it is a CEO pick again. Decide it when it is ready.
+    title: "Probe numbers: post numbers"
     brief: |
       Collect the public numbers for each piece {{community}} published
-      this week. The links are in the PUBLISHED part of this week's
-      calendar.md in the growth space. For each, record views, likes,
+      in the last seven days. The links are in the PUBLISHED part of the
+      publishing calendar in the growth space: the calendar.md of the
+      ISO week before this one. For each, record views, likes,
       replies, reposts and saves as the page shows them, and the time you
       read them. Add the account's follower count. Use the same columns
-      as last week's numbers.md. Save it as {{date}}/numbers.md in the
-      growth space. Estimate nothing. About 8 minutes on a small model.
+      as last week's numbers.md. Save it in the growth space as
+      numbers.md in a folder named for today's date, YYYY-MM-DD. Estimate nothing. About 8 minutes on a small model.
     primary: data.analytics
     tags: [data.collection]
     size: XS
@@ -69,7 +74,7 @@ sense:
   - id: calendar
     from: artifact
     artifact: content-calendar
-    read: What was planned, what went out and when, and the ENGAGE list.
+    read: The publishing calendar, last week's file on a Friday morning. What was planned, what went out and when, and the ENGAGE list.
   - id: pack
     from: artifact
     artifact: content-pack
@@ -97,7 +102,7 @@ decide: |
      the first signal. The worst is not repeated in that form. Write each
      due Topic row's result in the outcomes file, against the median.
   4. A type or a channel in the bottom third three weeks running goes on
-     the drop list for the monthly growth review. Do not drop it today.
+     the drop list, for the board's next look at the strategy. Do not drop it today.
   5. Accounts that answered us or shared us move to the standing list.
      Accounts we answered twice with nothing back come off this month.
   6. A question the audience asked more than once is a signal for the

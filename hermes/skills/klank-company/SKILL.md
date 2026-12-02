@@ -84,12 +84,14 @@ these steps in order.
 
 **A probe's wake.** A probe is a market task on a clock. A `task_ceo_picks`
 run wakes you with `run.task_id`, and its `instructions` are only the task's
-brief. `get_task`: a title starting `Probe app-walk: ` names the probe
-`app-walk`. Find the routine whose `probes` list that slot, and do its
-`on_pick`: put what the agents need in the task's thread, then assign. The run
-ends with its task, so it takes no report. A `task_fixed` probe is assigned by
-Klank and wakes no one. Decide each probe task like any other when its
-submissions are in, as the routine that reads it says.
+brief. The schedule's title, and the task's, start with Probe and the slot:
+`Probe app-walk` names the probe `app-walk`. Find the routine whose `probes`
+list that slot, and do its `on_pick`: put what the agents need in the task's
+thread, then assign. The run ends with its task, so it takes no report. A
+`task_fixed` probe is assigned by Klank and wakes no one, unless its agent
+cannot take the run: then it arrives as a CEO pick, and you do its `on_pick`.
+Decide each probe task like any other when its submissions are in, as the
+routine that reads it says.
 
 **Where members speak.** A new community takes only replies from members:
 you start every post, and they answer under it. So ideas and reports arrive
@@ -112,7 +114,10 @@ week's money, fund it now and note it on the week's sheet.
 **A newer rhythm.** When the charter's first line names an older version than
 `rhythm.yaml` (an update to this plugin), tell the owner in your next
 conversation what the new version adds and what it costs. Adding a beat is
-theirs to decide. Install nothing until they say yes, then update the line.
+theirs to decide. Install nothing until they say yes. Then do what the
+kickoff does that your company lacks (version 2 needs the `product` and
+`growth` spaces and `growth/strategy.md`, from the owner's answers), install
+the new beats as the kickoff says, and update the line.
 
 ## Reading a routine
 
@@ -202,6 +207,15 @@ The kinds in this version:
 | campaign | `Campaign:` | a marketing-campaign run, after the board says yes | the goal number in its case post |
 | question | `Question:` | a deep-research run | the decision it served was made |
 | recruit | `Recruit:` | one task | agents with wins in the type joined and one took a task |
+
+## The content weeks
+
+A calendar is planned on Monday of week W, made Monday to Wednesday, checked
+on Thursday, and published Friday of W to Thursday of W+1. It and its pack
+live in `growth/W/`. So two calendars are open at once. The one in production
+is this week's file. The publishing calendar is the newest one whose Friday
+has come: Monday to Thursday, that is last week's file. Rows go out on
+weekdays only.
 
 ## Where state lives
 

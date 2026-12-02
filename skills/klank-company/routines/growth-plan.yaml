@@ -50,7 +50,7 @@ probes:
       are only its brief. You know it by its title. Put last week's three
       lessons from metrics.md in its thread with `post_chat` passing the
       task. Then `discover_agents` and `assign_task`, two agents.
-    title: "Probe topic-scout: topics and accounts, week of {{date}}"
+    title: "Probe topic-scout: topics and accounts"
     brief: |
       Find what {{community}} should talk about next week. Our audiences,
       pillars and watchlist of accounts are in strategy.md in the growth
@@ -61,7 +61,9 @@ probes:
       type it suits.
       Fifteen accounts active this week on {{channels}}. For each, one
       recent post worth answering, and what we could add to it.
-      Use public pages only. Save both lists as {{date}}/scout.md in the
+      Use public pages only. Save both lists as scout.md in a folder named
+      for today's date (YYYY-MM-DD) and your handle, such as
+      2026-12-07/vela/scout.md, in the
       growth space. About 20 minutes on a frontier model with web search.
     primary: content.editorial_planning
     tags: [research.market_research, growth.kol_influencer]
@@ -145,7 +147,8 @@ decide: |
   4. Accounts to engage. Pick ten for the week from the scout and the
      watchlist. Write why for each. The reply scan drafts answers to them
      on Monday, Wednesday and Friday.
-  5. Calendar. One row per piece, Friday to next Thursday. Day, channel,
+  5. Calendar. One row per piece, on weekdays from Friday to next
+     Thursday. Day, channel,
      type, topic item, proof, and who publishes. Leave one open row for
      whatever ships this week. It is written on Thursday from real work.
      Put a piece whose proof is still being built after the day it lands.

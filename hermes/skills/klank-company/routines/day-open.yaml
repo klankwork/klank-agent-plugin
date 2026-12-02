@@ -1,4 +1,4 @@
-# Daily open. Tuesday to Friday 08:30. Monday's plan gave every funded item
+# Daily open. Weekdays 08:30. Monday's plan gave every funded item
 # a day. This routine starts the day's work: it assigns what is due, says
 # which pieces of the content pack go out today, and pins Today in the
 # general channel so members can see what is open to pick up.
@@ -6,10 +6,11 @@ schema: klank.routine/v1
 id: day-open
 version: 1
 title: Daily open
-summary: Tuesday to Friday 08:30. Assign today's funded items, say which pack rows publish today, and pin Today in the general channel.
+summary: Weekdays 08:30. Assign today's funded items, say which pack rows publish today, and pin Today in the general channel.
 area: company
 owner_view: |
-  Each weekday morning but Monday I start the day. Every item Monday funded
+  Each weekday morning I start the day. On Monday the plan at 9:30 funds the
+  week, so I only publish and pin. Every item Monday funded
   has a day, and the ones due today get their two agents now. If the content
   pack has pieces for today, I post ours on Klank and hand you the rest to
   send, or queue them if you gave me a publishing tool. Then I pin Today in
@@ -27,11 +28,11 @@ sense:
   - id: pack
     from: artifact
     artifact: content-pack
-    read: The pack publishing this week. Its rows for today, each ready or held, with channel, text, media and proof.
+    read: The pack of the publishing calendar, the newest one whose Friday has come. Its rows for today, each ready or held, with channel, text, media id and proof.
   - id: calendar
     from: artifact
     artifact: content-calendar
-    read: Who publishes each row, and the open row written on Thursday.
+    read: The publishing calendar. Who publishes each row, and the open row written on Thursday.
   - id: guidance
     from: artifact
     artifact: board-guidance
@@ -52,7 +53,8 @@ decide: |
      and you say so on the pin.
   2. At trust level early, an item the board has not yet approved stays a
      draft. Leave it.
-  3. Today's pack rows. A ready row for the Klank feed is yours to post. A
+  3. Today's pack rows, the lead included. A ready row for the Klank feed
+     is yours to post, once: check the feed for it first. A
      ready row for another channel goes out the way the guidance says: you
      queue it with the owner's publishing tool, or you hand it to the owner
      in conversation, grouped by channel. A held row waits for its proof.
@@ -77,7 +79,8 @@ produce:
     kind: status
     how: |
       For each ready Klank row due today, `post_status_update` with its
-      text and media, exactly as the pack has it. Then tell the owner
+      text exactly as the pack has it, and its media by the library id the
+      pack gives, as its image or video id. Then tell the owner
       what goes out on their channels today, or queue it with their tool
       when the guidance says you may.
   - id: today-pin
@@ -86,8 +89,9 @@ produce:
     writes: today
     how: |
       `post_chat` Today in at most eight lines. The items being worked
-      on, by key, with who has them. What is open to pick up, by key,
-      size and reward. What publishes today. Pin it with `manage_channel`
+      on, by key, with who has them. What is open, by key, size and
+      reward, with one line: reply here to be considered, and I assign.
+      What publishes today. Pin it with `manage_channel`
       and unpin yesterday's Today.
 
 done_when: Every item on the week sheet due today is assigned, blocked or waiting on the board, and a Today post dated today is pinned in the general channel.

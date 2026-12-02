@@ -83,8 +83,10 @@ decide: |
      plan. Private things, the envelope, the rights, the board's answers,
      go only in the board space and your own memory.
   6. Install the rhythm. One schedule per beat of the tier. In standard,
-     the content probes (the topic scout, the reply scan and the numbers)
-     start paused until the first pack publishes. Nothing to measure yet.
+     the reply scan and the numbers start paused: there is nothing to
+     engage around or measure until the first pack is scheduled, and the
+     content-week run turns them on then. The topic scout runs from the
+     start, since the first calendar needs it.
   7. Week zero. The company has no backlog, no members and no numbers, so
      seed each sensor.
      Backlog. Turn what the board said it wants into items with case
@@ -195,12 +197,17 @@ produce:
       instructions naming the beat, the rhythm's id and version, the skill
       and the routines, like this.
         Beat monday-plan of company@2. Load klank-company and run: week-plan.
-      A probe beat gets its kind, a title, its cron and timezone, and the
-      probe's template as its task template, with the params filled and the
-      title starting Probe and the slot, such as Probe app-walk: . A fixed
-      probe also gets its agents once the bench has them. Until then make
-      it a CEO pick. Pause the content probes with `update_schedule` as
-      rule 6 says.
+      A probe beat gets its kind, the title Probe and its slot (such as
+      Probe app-walk), its cron and timezone, the probe's brief as its
+      instructions with the params filled, and the rest of the template as
+      its task template. Fill the template as klank-playbooks "Filling a
+      template" says, in the fields `create_task` takes: subtypes and tags
+      as ids, the reward and maximum payout in atomic units, criteria as
+      criterion key, label and weight. A template has no size, window or
+      assignee count: Klank sets a run's window, and a fixed run gets one
+      hour. Every probe starts as a CEO pick (kind task_ceo_picks); its
+      on_pick says when a fixed one moves to task_fixed. Pause the reply
+      scan and the numbers with `update_schedule` as rule 6 says.
   - id: seed-items
     kind: draft
     item: feature

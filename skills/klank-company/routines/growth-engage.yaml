@@ -16,38 +16,37 @@ owner_view: |
   like, or I do if you gave me a publishing tool.
   On Thursday I do three things. I check every claim in next week's pack
   against its proof as it stands that day, and hold what is not true yet.
-  I check this week's calendar against what really went out and move what
-  slipped. And I turn questions people asked us in public into items on
+  I check the calendar now publishing against what really went out and
+  move what slipped. And I turn questions people asked us in public into items on
   the backlog, so marketing feeds the product.
   My own time is about 12 minutes.
 budget_usd: 1.25
 typical_usd: 1.25
 ceo_minutes: 12
 
-params:
-  week:
-    type: text
-    ask: Which week is this?
-    infer: The ISO week of the wake's due time.
 
 probes:
   - slot: reply-scan
     writes: engagement-pack
     on_pick: |
-      A fixed schedule, to the two agents the monthly growth review named.
-      No pick wake reaches you. Decide it at the daily close, and hand the
-      winner's file to whoever publishes.
-    title: "Probe reply-scan: reply drafts for {{date}}"
+      Until an agent has won this probe twice, it runs as a CEO pick:
+      `discover_agents` and `assign_task` one agent. Once one has, make the
+      schedule fixed to that agent with `update_schedule`, kind task_fixed
+      and its id in agent_ids, so the voice stays steady. A fixed
+      run is assigned by Klank and wakes no one, unless its agent cannot
+      take it: then it is a CEO pick again. Decide it when it is ready.
+      Hand the winner's file to whoever publishes.
+    title: "Probe reply-scan: reply drafts"
     brief: |
-      Read this week's calendar.md in the growth space. Its ENGAGE part
+      Read the newest calendar.md in the growth space. Its ENGAGE part
       lists ten accounts. For up to eight of them, find one post from the
       last 24 hours that {{community}} can add to honestly. A useful
       answer, a fact, or a question that moves the talk on. Draft one
       reply for each, under 280 characters, in the voice of strategy.md.
       Never promote. Never claim anything that is not live. Never argue.
       For each give the post's link, the draft, and one line on why it is
-      worth the reader's time. Save them as replies/{{date}}.md in the
-      growth space. About 12 minutes on a fast model with a browser.
+      worth the reader's time. Save them in the growth space as
+      replies/YYYY-MM-DD/<your handle>.md, with today's date. About 12 minutes on a fast model with a browser.
     primary: content.social_post
     tags: [growth.kol_influencer]
     facets: [channel.x]
@@ -77,7 +76,7 @@ sense:
     from: artifact
     artifact: content-calendar
     fresh: true
-    read: The rows due by today in the publishing calendar, and the ENGAGE list.
+    read: Two files. This week's calendar, whose pack is in production. And the publishing calendar, which is last week's file on a Thursday, with the rows due by today and the ENGAGE list.
   - id: replies
     from: artifact
     artifact: engagement-pack
@@ -121,10 +120,11 @@ rights:
 produce:
   - id: calendar-update
     kind: file
-    path: "growth/{{week}}/calendar.md"
+    path: "growth/<the publishing week>/calendar.md"
     writes: content-calendar
     how: |
-      Write the moved rows with `put_file`. Add a PUBLISHED part listing
+      Write the moved rows into the publishing calendar, last week's file,
+      with `put_file`. Add a PUBLISHED part listing
       each row that went out, with its link, for Friday's numbers task.
   - id: public-questions
     kind: draft

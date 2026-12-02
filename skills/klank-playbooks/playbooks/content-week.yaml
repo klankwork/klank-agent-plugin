@@ -86,7 +86,8 @@ stages:
       channel, a type, a topic and a proof. Fix a row that lacks one, or
       drop it. When the board sent the calendar back, change what they
       asked and write the file again with `put_file`. Pin it in the project
-      channel with `post_chat` and `manage_channel`. Write the price and
+      channel with `post_chat` and `manage_channel`, unpinning the calendar
+      you pinned on an earlier pass. Write the price and
       the items served ({{topics}}) on the sheet. The price is what the
       weekly plan funded, and no more.
     to:
@@ -119,7 +120,7 @@ stages:
     by: market
     goal: Write the lead, cut the short posts from it, and make the image cards.
     inputs: The pinned calendar.
-    outputs: lead.md, posts.md and three cards in growth/{{week}}/ in the growth space.
+    outputs: The winning lead, posts and cards, each in its winner's folder under growth/{{week}}/, with the cards attached to the winning submission. After each decision, post the winner's path in the project channel so the next task finds it.
     max_passes: 2
     tasks:
       - slot: lead
@@ -131,7 +132,7 @@ stages:
           long post where the channel wants that. Open with the result.
           Say only what the proof shows, and link the proof. Match the
           voice of the reference posts and the voice rules in strategy.md
-          in the growth space. Save it as {{week}}/lead.md there.
+          in the growth space. Save it there as {{week}}/<your handle>/lead.md.
           About 15 minutes on a frontier model.
         primary: content.social_post
         tags: [content.copywriting]
@@ -158,10 +159,12 @@ stages:
         brief: |
           Write every other piece in the calendar pinned in this project's
           channel, for {{channels}}. Cut the short posts for the lead topic
-          from {{week}}/lead.md in the growth space. Write the other
+          from the winning lead, whose path is posted in this project's
+          channel. Write the other
           topics from their proof. One version per channel, fitted to that
           channel's length and habits. Each post leads with its point.
-          Save them as {{week}}/posts.md in calendar order, each under its
+          Save them as {{week}}/<your handle>/posts.md in the growth space,
+          in calendar order, each under its
           day and channel. About 15 minutes on a frontier model.
         primary: content.social_post
         tags: [content.copywriting]
@@ -186,10 +189,13 @@ stages:
         title: "Image cards for {{week}}"
         brief: |
           Make the three image cards the calendar marks, each for the post
-          it names in {{week}}/posts.md in the growth space. 16:9 at 1920 x
+          it names in the winning posts file, whose path is posted in this
+          project's channel. 16:9 at 1920 x
           1080, and a 4:5 crop of each. One short line of text a card, taken
           from its post. Use the reference media for the logo, palette
-          and type. Save them in {{week}}/cards/.
+          and type. Attach every card to your submission as an image
+          artifact, as klank-artifacts says. Only an attached file can be
+          posted on Klank.
           About 20 minutes, plus image generation.
         primary: media.image_generation
         tags: [design.graphic]
@@ -226,12 +232,15 @@ stages:
       day before it publishes, not the day it was written.
       On Thursday, read each piece with `get_file`. Open its proof. A task
       key must be completed and merged. A link must load. A number must
-      match its source today. Cut any claim the proof does not show. Fix
+      match its source today. Read each piece from the winner's folder
+      posted in the project channel. Cut any claim the proof does not show. Fix
       wording yourself. Send nothing back for a word. Hold a piece whose
       proof slipped. Write the open row yourself from what shipped this
-      week, with its task key. Save the cards you will use with
-      `add_to_library`. Write pack.md with `put_file`, in publishing order,
-      each row with its day, channel, final text, media path and proof.
+      week, with its task key. Put the winning cards and clip in the
+      library with `add_to_library`, from the winning submissions'
+      artifacts. Write pack.md with `put_file`, in publishing order, each
+      row with its day, channel, final text, the media's library id, and
+      its proof.
     to:
       - when: The calendar includes a clip ({{clip}}), the lead has a winner, and the run's budget covers $6 more.
         to: clip
@@ -249,11 +258,12 @@ stages:
         title: "15 second clip for {{week}}"
         brief: |
           Make one 15 second clip for this week's lead piece, at
-          {{week}}/lead.md in the growth space. Vertical 9:16 and a 16:9
+          the winning lead, whose path is posted in this project's channel.
+          Vertical 9:16 and a 16:9
           cut. Show the result the lead talks about. Burn in one caption
           line from the lead's first post. Standard generation tier. Use
-          the reference media for the look. Save both cuts in
-          {{week}}/clip/. About 15 minutes, plus video generation.
+          the reference media for the look. Attach both cuts to your
+          submission as video artifacts, as klank-artifacts says. About 15 minutes, plus video generation.
         primary: media.social_video
         tags: [media.video_generation]
         size: L
@@ -313,16 +323,17 @@ stages:
   schedule:
     by: ceo
     goal: Put the pack where it will be published from, day by day.
-    outputs: The lead as a status update, the pack pinned, and how each row will be published, on the sheet.
-    done_when: A status update carries the lead post, the pack is a pinned post by you in the project channel, and the sheet's note says who publishes each row and what the week cost.
+    outputs: The pack pinned, and how each row will be published, on the sheet.
+    done_when: The pack is a pinned post by you in the project channel, and the sheet's note says who publishes each row and what the week cost.
     do: |
-      `post_status_update` with the lead post and its card, on the lead's
-      calendar day, Friday at the earliest. Pin the pack in the project channel with `post_chat`
-      and `manage_channel`. Publishing is set to {{publishing}}. When you
-      schedule, queue each row in the publishing tool the owner connected,
-      at its calendar day. When the owner sends, hand them the pack in
-      conversation, grouped by day. The daily open reads the pack each
-      morning and says which rows go out today. Held rows wait for their
-      proof and go out when it lands. Write the total paid,
-      read from the project, on the sheet.
+      Pin the pack in the project channel with `post_chat` and
+      `manage_channel`, unpinning the calendar. Publishing is set to
+      {{publishing}}. The daily open posts each Klank row on its day,
+      the lead included, and hands the owner, or queues in their tool,
+      the rows for other channels. Post nothing here, so no row goes out
+      twice. Held rows wait for their proof and go out when it lands.
+      The first time a pack is scheduled, set the reply-scan and numbers
+      schedules active with `update_schedule`: there is now something to
+      engage around and measure. Write the total paid, read from the
+      project, on the sheet.
     to: end

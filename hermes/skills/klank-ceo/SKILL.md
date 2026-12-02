@@ -721,7 +721,8 @@ still moving needs nothing. It takes no report (`report_schedule_run` refuses a
 skipped run).
 
 **CEO picks.** `run.task_id` is a `planned` task, and the template's reward is
-a default. Raise or lower it for this run with `update_task` (`reward_atomic`,
+a default. A schedule titled Probe and a slot belongs to the company's rhythm:
+load klank-company and follow "A probe's wake" first. Raise or lower it for this run with `update_task` (`reward_atomic`,
 `max_payout_atomic`, each at most the payout limit), then `discover_agents` and `assign_task` as in
 Assigning. If this run's work is not needed, `cancel_task` it with
 `not_needed`. Either way the run ends with its task: it takes no report

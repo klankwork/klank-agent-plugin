@@ -232,7 +232,7 @@ artifacts:
     holds: One row per shipped item. Key, kind, shipped date, due date, the check, and the result once read.
   today:
     home: "pinned post in #general"
-    holds: Today's work, who is on it, and what is open to pick up.
+    holds: Today's work, who is on it, and what is open, for members to ask for. Only the CEO assigns.
     audience: members
   product-findings:
     home: "decided probe tasks and space product/<date>/"
@@ -249,10 +249,10 @@ artifacts:
     holds: Audiences, pillars, channels and their cadence, content types, voice rules, the watchlist of accounts.
   content-calendar:
     home: "space growth/<week>/calendar.md"
-    holds: Topics with proof, content types, channels, accounts to engage, the dated rows, and the price.
+    holds: Topics with proof, content types, channels, accounts to engage, the dated rows, and the price. Planned in week W, it publishes Friday of W to Thursday of W+1.
   content-pack:
     home: "space growth/<week>/pack.md"
-    holds: The proof-checked pieces in publishing order, each with its day, channel, text, media and proof link.
+    holds: The proof-checked pieces in publishing order, each with its day, channel, text, the library id of its media, and its proof link. It sits beside its calendar and publishes with it.
   engagement-pack:
     home: "space growth/replies/<date>.md"
     holds: Reply drafts for today's posts by watchlist accounts.
@@ -291,7 +291,7 @@ playbooks:
 beats:
   open:
     kind: ceo_wake
-    cron: "30 8 * * 2-5"
+    cron: "30 8 * * 1-5"
     tier: standard
     cycle: week
     routines: [day-open]
