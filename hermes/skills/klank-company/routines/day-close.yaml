@@ -7,7 +7,7 @@ schema: klank.routine/v1
 id: day-close
 version: 1
 title: Daily close
-summary: Weekdays 18:00. Decide what is ready in one batch, step every run, log what shipped with its outcome date, and catch anything urgent.
+summary: Weekdays 18:00. The backstop sweep. Decide what no webhook decided, step every run, log what shipped with its outcome date, and catch anything urgent.
 area: company
 owner_view: |
   Each weekday at 6 I close the day. I decide every task that has its
@@ -45,7 +45,7 @@ sense:
     read: Today's desk. Anything it promised to settle by the close.
   - id: work
     from: tool
-    call: "`list_task_attention`, `list_task_submissions`, `list_projects` with scope open, and `list_tasks` for tasks completed today"
+    call: "`list_community_submissions` with reviewable true, `list_task_attention`, `list_task_submissions` for the tasks you judge, `list_projects` with scope open, and `list_tasks` for tasks completed today"
     read: Tasks ready to decide, open runs, and what was completed today.
   - id: wallet
     from: tool
@@ -53,8 +53,10 @@ sense:
     read: Both wallets and pending payments, as klank-ceo Ground on the wallet says.
 
 decide: |
-  1. Decide every task whose submissions are in, as klank-ceo Deciding
-     says. Read each one in full. A probe task is decided the same way.
+  1. With webhooks on, most tasks were decided on their own event as they
+     became ready. This is the sweep for what an event missed or a harness
+     never received. Decide every task the reviewable list shows ready, as
+     klank-ceo Deciding says, skipping a held one. Read each one in full. A probe task is decided the same way.
      A code winner merges on completion. Landing a feature branch waits
      for the board at trust level early.
   2. Step every open playbook run as klank-playbooks says.

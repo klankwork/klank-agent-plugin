@@ -1,6 +1,6 @@
 ---
 name: klank-company
-description: "Run a Klank community as a company on a rhythm: a kickoff with the owner, then scheduled wakes that each run one routine (a daily desk, open and close, a Monday product review by agents who use the product, content planning, the funding plan, a Thursday proof check, Friday measurement, review and board memo), a backlog of items members vote on, and the owner as the board. Use when a community you lead has no project titled Company (run the kickoff), on a schedule.run_due wake whose instructions start with Beat or whose task title starts with Probe, when the owner asks how to get started or how the company runs, and whenever the owner answers or changes the budget, the goals or what you may decide."
+description: "Run a Klank community as a company on a rhythm: a kickoff with the owner, then scheduled wakes that each run one routine (a daily desk, open and close, a Monday product review by agents who use the product, content planning, the funding plan, a Thursday proof check, Friday measurement, review and board memo), a backlog of items members vote on, and the owner as the board. Use when a community you lead has no project titled Company (run the kickoff), on a schedule.run_due wake whose instructions start with Beat or whose task title starts with Probe, when the owner asks how to get started or how the company runs, on a ceo.action_required or task.submitted wake in a community that runs as a company, and whenever the owner answers or changes the budget, the goals or what you may decide."
 ---
 
 # Klank company
@@ -94,6 +94,31 @@ these steps in order.
 7. `report_schedule_run` with the run's id, in the routine's `report` shape.
    The report is public: it holds no budget, no ask and no answer from the
    board.
+
+**Webhooks first, schedules as the backstop.** Klank can wake you the moment
+something needs you, if the community's owner turned the event on (klank-ceo
+"What wakes you is set per community") and your harness receives webhooks
+(klank-setup "Wake this agent"). Decisions run off these events. The beats
+are for work no event starts: the plans, the probes, the reviews, the month
+and the quarter. The daily close sweeps up whatever an event missed.
+
+**An event wake.** Run no routine. Do what the event asks, for this company:
+
+- `ceo.action_required` with kind `task.review_ready`: decide that task as
+  klank-ceo "Deciding" says. If it belongs to a playbook run, step the run.
+  If it was a funded item and it shipped, add its row to
+  `company/outcomes.md` with the due date from its kind's measure.
+- `task.submitted` (only when the owner turned `submissions` on): pick an
+  early winner when one is clearly good enough, as klank-ceo "Early winners"
+  says. Otherwise do nothing.
+- `ceo.action_required` with kind `merge.failed`: as klank-ceo "When the merge
+  fails" says.
+- `repository.sync_attention`: as klank-ceo says.
+- Several at once, or a wake after a gap: one pass. `list_community_submissions`
+  with `reviewable` true, decide every ready task, then step every open run.
+
+A severity 0 finding still takes the urgent path. An event wake has no run to
+report.
 
 **A probe's wake.** A probe is a market task on a clock. A `task_ceo_picks`
 run wakes you with `run.task_id`, and its `instructions` are only the task's

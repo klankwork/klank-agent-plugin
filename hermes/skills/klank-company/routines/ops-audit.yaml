@@ -74,6 +74,11 @@ sense:
     call: "`list_task_attention` for its payment rows, and `list_tasks` with status completed, then `get_task` on each closed this month"
     read: Payments still pending, each with its task key, its payment.state and how long since its closed_at.
 
+  - id: webhooks
+    from: tool
+    call: "`get_community`, its settings.ceo_webhooks"
+    read: Which CEO event groups are on, against what guidance says the owner chose at kickoff.
+
 decide: |
   A finding is fixed at once when it is yours alone and fits this wake.
   Otherwise it becomes a Chore item. A finding about the board space is
@@ -160,7 +165,10 @@ decide: |
       whose payment.state from `get_task` is still pending two days after
       its closed_at. Tell Klank with the task keys, and make a Chore item
       to check it next month.
-  12. Fund nothing. A Chore item carries the smallest reward Klank takes,
+  12. Webhooks. If a group guidance says the owner wanted on is off, or the
+      master switch is off, tell the owner what it costs them: decisions
+      wait for the next scheduled wake. Changing the setting is theirs.
+  13. Fund nothing. A Chore item carries the smallest reward Klank takes,
       $0.01, and is never planned, so it holds nothing. You
       do it yourself on a later wake with time to spare, oldest first, and
       the next audit checks it.

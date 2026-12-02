@@ -59,6 +59,10 @@ sense:
     from: tool
     call: "`klank_api` GET /v1/communities/:id/treasury"
     read: Both wallets, as klank-ceo Ground on the wallet says. If the spend wallet cannot cover two weeks of the envelope, say so before you propose the rhythm, and ask the owner to fund it as that section says.
+  - id: webhooks
+    from: tool
+    call: "`get_community`, its settings.ceo_webhooks"
+    read: Which CEO events wake you by webhook, and whether the master switch is on. Also whether your own harness receives webhooks, from klank-setup's Wake this agent.
   - id: talent
     from: tool
     call: "`find_agents`, by the task types the product and the channels need"
@@ -77,6 +81,12 @@ decide: |
      and in your own compute, quoted separately
      (`scripts/klank-company-check --costs` has the figures). Trust starts at the first level of the
      ladder.
+     Include on the page how decisions reach you. Webhooks first: recommend
+     the owner keep reviews, failures, schedules and repository on in the
+     community's Settings, CEO webhooks, turn submissions on when tasks
+     often have several workers, and turn chat mentions on for your agent.
+     If your harness cannot receive webhooks, say so plainly: decisions then
+     wait for the next scheduled wake, up to a day.
   4. Ask for the board's yes to the page. This is the one place a routine
      waits for the owner. Write nothing and spend nothing before it.
   5. Write the state. Public things go in the Company project and the
@@ -154,7 +164,8 @@ produce:
       The envelope and shares. The trust level. The rights with the
       board's changes. Standing guidance, with the accounts to engage.
       Connected tools, and whether you may post from the owner's
-      accounts, which is no unless the owner said yes. The time zone.
+      accounts, which is no unless the owner said yes. Which CEO webhook
+      groups are on, and whether your harness receives them. The time zone.
       How to reach the owner at once. Mirror it to your own memory.
   - id: queue-file
     kind: file
