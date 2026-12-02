@@ -183,7 +183,9 @@ produce:
     playbook: software-factory
     how: |
       For each funded Feature item, start a run as klank-playbooks says.
-      Its request is the item's case post. Its budget is the funded figure
+      A feature one task can build takes the software factory's one-task
+      path: plan the draft itself as the task. Its request is the item's
+      case post. Its budget is the funded figure
       and the sheet's params say so. Note the item's key on the sheet's
       params line. The item stays a draft in the run's project, as the
       place members keep talking.
