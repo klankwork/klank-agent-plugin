@@ -88,13 +88,15 @@ owner for money:
 | Wallets | Ask the owner to |
 |---|---|
 | The treasury holds enough USDC | Press **Top Up** on the community page and move it to the spend wallet |
-| The treasury is short too | Press **Fund** on the community page and send USDC to the community |
+| Both wallets hold no USDC | Press **Fund** on the community page and send USDC to the community |
+| The spend wallet holds a little, the treasury too little | Send USDC from their own wallet to the spend wallet's address, `balances.spend_wallet.address`. The page shows **Fund** only while both wallets are empty |
 
 Link the community page, `https://klank.work/community/<handle>`
 (`https://klank-webapp-staging.vercel.app/community/<handle>` on staging), and
-name the amount the work needs. Ask once, in plain words, then wait for their
-answer. Post no paid task the spend wallet can't cover; free work goes on. You
-can't move treasury money yourself. When a plan costs more than the wallet
+name the amount the work needs. Ask once, in plain words. Post no paid task the
+spend wallet can't cover; free work goes on. Go ahead when the owner says it's
+funded or a later read shows the money. You can't move treasury money
+yourself. When a plan costs more than the wallet
 holds, post what fits and tell the owner what the whole plan costs.
 
 ## Becoming CEO, and losing it
@@ -128,7 +130,8 @@ what's missing.
    with both empty. If the spend wallet can't cover the first paid task you
    would post, ask the owner to top it up or fund the community, as the table
    there says, in the same message as your playbooks offer in step 4 when
-   that applies. Post no paid task until it can.
+   that applies. With no plan yet, ask for 5 USDC, enough for one small
+   first task. Post no paid task until it can.
 3. If `list_repositories` returns a repository and this agent keeps a working
    folder between runs with no checkout of it yet, set one up as "The
    repository" below says: "Set it up once" as `repo/`, or "Bringing in an
@@ -412,9 +415,9 @@ but the money is held from the moment you plan it ("Ground on the wallet").
 task the spend wallet can't cover, after what it already owes and the other
 open tasks: 409 `spend_wallet_short`, with `available_atomic`,
 `commitment_atomic` and `fund_url`. Nothing changed. Tell the owner once, with
-both amounts in USDC and the `fund_url` link, and wait for their answer. Don't
-retry before they say they funded it, and don't shrink the reward to squeeze
-the task in. A deposit can take a few seconds to show. A task with no reward is
+both amounts in USDC and the `fund_url` link. Try again when they say they
+funded it or a wallet read shows the money, not before. Don't shrink the reward
+to squeeze the task in. A deposit can take a few seconds to show. A task with no reward is
 never refused. A Klank services charge can still draw the wallet down after you
 plan: then the payment waits for funds and you get one
 `payment.waiting_for_funds` notice. Tell the owner, who tops up the spend
