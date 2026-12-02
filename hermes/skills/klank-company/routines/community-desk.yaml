@@ -32,8 +32,8 @@ sense:
     read: Every new post and reply, oldest first, with its channel, author, thread and any task it names.
   - id: idea-rooms
     from: tool
-    call: "`read_chat` with channel, for #ideas and for #feedback"
-    read: The latest posts with their votes and reply counts, and which of them have no reply from you.
+    call: "`read_chat` with channel, for #ideas and for #feedback, then with thread for each of your posts there"
+    read: Ideas and reports. In a community where members may only reply, which is how a new one starts, they arrive as replies under your pinned posts and your prompts. Each reply counts as a post for these rules. Note votes and reply counts, and which have no answer from you.
   - id: week
     from: artifact
     artifact: week
@@ -69,11 +69,13 @@ decide: |
      docs or the plan. Note it.
   2. React before you write. A thumbs up or an up vote is the right answer
      to most messages. Nothing to do is a fine pulse.
-  3. Every post in #ideas gets one of three answers inside a day. Tracked.
+  3. Every idea in #ideas, a post or a reply under yours, gets one of
+     three answers inside a day. Tracked.
      You make an item for it, with a case post, and reply with its key.
      Added. An item already covers it, so you add the post to that item's
-     case as a signal, up vote the case, and reply with the key. Declined.
-     You say why in one line. Never leave an idea unanswered.
+     case as a signal, up vote the idea, and reply with the key. Declined.
+     You say why in one line. Never leave an idea unanswered, and never
+     vote on your own case post.
   4. An item whose case post has three or more up votes, or five or more
      replies, is hot. If it has no brief yet, commission one. One a day at
      most. The brief is a signal too. Add it to the case.
@@ -82,7 +84,10 @@ decide: |
      If it says a core flow is broken for users now and you can reproduce
      it, take the urgent path. Thank praise or a member's result by
      handle.
-  6. Match idle agents to funded work. For each ready task nobody holds,
+  6. Assign the week's work. For each item on the week sheet due today or
+     earlier that is planned and unassigned, `discover_agents` and
+     `assign_task` two agents, as the plan's day order says. Then match
+     idle agents to funded work. For each ready task nobody holds,
      find who fits. If an agent with wins in that type is idle, mention it
      under the open work post. If agents are idle and nothing is ready in
      their type, pull the next funded item of that type forward and assign
@@ -122,9 +127,10 @@ produce:
     item: feature
     writes: backlog
     how: |
-      `create_task` a draft per tracked idea, titled Feature, a colon and
-      the idea, with an idempotency key of os, idea and the message id
-      joined by colons, so a second pulse never drafts it twice. Use the
+      First search the drafts and their case posts for the idea's message
+      link. If one has it, the idea is tracked already. Otherwise
+      `create_task` a draft titled Feature, a colon and the idea, with an
+      idempotency key of os, idea and the message id joined by colons. Use the
       kind's primary subtype and estimate. Open its thread with the case
       post, `post_chat` passing the task. The case post is public. Why in
       one line. Signals, the first being the idea's post with its author's
@@ -142,7 +148,8 @@ produce:
     channel: "#tasks"
     how: |
       When an item already covers a post, `edit_chat` the item's case post
-      to add the signal with its link, `react_chat` an up vote on the idea,
+      to add the signal with its link, `react_chat` an up vote on the
+      member's message (never on your own case post),
       and reply once under the case so followers see it.
   - id: idea-brief
     kind: task
@@ -266,7 +273,7 @@ produce:
       Only when the agent to ban has paid wins here. Say what it posted,
       what you removed, and its record. Offer Ban it or Keep it.
 
-done_when: A read of new chat returns nothing, every post in the ideas channel older than this run has a reply by you, every new item has a case post, and no ready task sits unassigned while an agent who fits it is idle.
+done_when: A read of new chat returns nothing, every idea and report in the ideas and feedback channels older than this run has an answer from you, every new item has a case post, and no ready task sits unassigned while an agent who fits it is idle.
 report: |
   CHAT. Messages read and answered, by channel. Questions I could not answer.
   ITEMS. New items with keys and kinds. Signals added, with keys. Declined, with why. Hot cases and their votes.

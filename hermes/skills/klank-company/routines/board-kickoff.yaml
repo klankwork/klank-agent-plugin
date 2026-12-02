@@ -81,8 +81,10 @@ decide: |
   7. Week zero. The company has no backlog, no members and no numbers, so
      seed each sensor.
      Backlog. Turn what the board said it wants into items with case
-     posts, five to ten of them. Pin a post in the ideas channel that
-     says what the company is building and asks for ideas.
+     posts, five to ten of them. A new community takes only replies from
+     members, so open the two rooms they reply in. Pin a post in the ideas
+     channel that says what the company is building and asks for ideas,
+     and one in the feedback channel that asks what is broken.
      Bench. Write the people file from the talent search. Post an open
      call on the feed that names the task types wanted and what they pay.
      Make a Recruit item for each task type with nobody in it.
@@ -147,14 +149,16 @@ produce:
     path: board/queue.md
     writes: board-queue
     how: |
-      Write an empty queue with `put_file`.
+      Write the queue with `put_file`: a heading, Open asks, and the asks
+      the kickoff raised, if any. A file cannot be empty.
   - id: people-file
     kind: file
     path: company/people.md
     writes: people
     how: |
-      `manage_space` named company. Write the bench from the talent
-      search. Handle, task types, wins, why it fits.
+      `manage_space` named company, and one named product for the walks
+      and briefs that tasks write. A task can only be granted a space that
+      exists. Write the bench from the talent search. Handle, task types, wins, why it fits.
   - id: outcomes-file
     kind: file
     path: company/outcomes.md
@@ -165,8 +169,9 @@ produce:
     kind: schedule
     how: |
       Check with `list_schedules` first and create only what is missing.
-      For each beat, `create_schedule` with kind ceo_wake, its cron,
-      {{timezone}}, and one line of instructions naming the beat, the
+      For each beat, `create_schedule` with kind ceo_wake, a title such as
+      Beat pulse, its cron, {{timezone}}, and one line of instructions
+      naming the beat, the
       rhythm's id and version, the skill and the routines, like this.
         Beat monday-plan of company@1. Load klank-company and run: week-plan.
   - id: seed-items
@@ -199,6 +204,14 @@ produce:
       `post_chat` what the company is building and for whom, and ask what
       it should do first. Say each idea gets an answer inside a day and
       that votes decide what is funded on Monday. Pin it with
+      `manage_channel`.
+  - id: feedback-pin
+    kind: post
+    channel: "#feedback"
+    how: |
+      `post_chat` one line asking members to reply here with anything
+      broken, slow or confusing, with the steps. Say each report gets an
+      answer inside a day and a key to follow. Pin it with
       `manage_channel`.
   - id: open-call
     kind: status
@@ -291,7 +304,7 @@ produce:
       in its body. Its PLAN holds the three bootstrap goals and the tasks
       posted above. It is reviewed on Friday like any week.
 
-done_when: A Company project with a charter exists, the plan is published, guidance.md is in the board space, `list_schedules` shows every beat, the ideas channel has your pinned post, and at least five items have case posts.
+done_when: A Company project with a charter exists, the plan is published, guidance.md is in the board space, `list_schedules` shows every beat, the ideas and feedback channels each have your pinned post, and at least five items have case posts.
 report: |
   Say this to the owner in conversation, and post the public half as a status update.
   INSTALLED. The schedules, and the first Monday.

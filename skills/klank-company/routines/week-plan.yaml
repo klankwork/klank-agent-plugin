@@ -175,8 +175,9 @@ produce:
       `add_relation` in day order. Assign Monday's items now with
       `discover_agents` and `assign_task`, two agents each. If the member
       who proposed it has wins in its task type, make it one of the two.
-      The daily open assigns the rest on their day. Pass an idempotency key
-      of os, {{week}}, fund and the item's key on every call.
+      The daily desk assigns the rest on their day. Give every call its
+      own idempotency key: os, {{week}}, fund, the item's key, the call
+      and a count, joined by colons.
   - id: fund-features
     kind: run
     playbook: software-factory
@@ -217,8 +218,8 @@ produce:
   - id: drop-stale
     kind: decide
     how: |
-      `cancel_task` with reason not_needed on each dropped draft, after a
-      one-line reply in its thread.
+      `cancel_task` with reason not_needed and the one-line why as its
+      note, after the same line as a reply in its thread.
   - id: list-approval
     kind: question
     writes: board-queue
@@ -227,8 +228,10 @@ produce:
       Only at trust level early. Send the board the goals, the funded
       list by area with why each is there, the reserve and the envelope,
       in conversation. Offer Approve, Change it, or Fund only running
-      work. Until the answer, plan the tasks but assign nothing new.
-      Carried work, standing probes and the community desk run as normal.
+      work. Until the answer, leave the new items as drafts: planning a
+      task holds its money. When the board says yes, plan and assign
+      them as fund-tasks says, in that conversation or on the next wake.
+      Carried work and the community desk run as normal.
   - id: list-notice
     kind: question
     writes: board-queue
@@ -253,7 +256,7 @@ produce:
       the full list costs, and what was cut to fit. Offer Fund the gap, or
       Run the smaller week.
 
-done_when: "A project titled Week {{week}} exists with a PLAN section, every funded item is a planned task in it or the card of an open run, and #announcements has this week's goals post."
+done_when: "A project titled Week {{week}} exists with a PLAN section, every funded item is a planned task in it, the card of an open run, or listed there as waiting on the board's yes, and #announcements has this week's goals post."
 report: |
   WEEK {{week}} PLANNED. The three goals, one line each with its proof.
   FUNDED. Items by area, with keys. Runs started, by name. Whose ideas they were.
