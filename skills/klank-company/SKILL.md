@@ -66,7 +66,9 @@ these steps in order.
    asks from your memory, or with `get_file` from `board/guidance.md` and
    `board/queue.md` when your memory is empty or older than those files.
    Take every ask whose default date has passed: do the default, and write it
-   into guidance as settled.
+   into guidance as settled. If your memory holds an answer or a change the
+   board file lacks, write the file now, before anything else: the next
+   session may have only the file.
 3. Find the project titled Week and this ISO week, such as Week 2026-W50. If
    there is none and this beat is not `monday-plan`, run `week-plan` first.
    Missed wakes never replay: a Friday that did not run is reviewed next
