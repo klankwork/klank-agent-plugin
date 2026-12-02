@@ -1,0 +1,647 @@
+#!/usr/bin/env python3
+"""Check a Klank company operating system: one rhythm, its routines, its playbooks.
+
+  klank-company-check RHYTHM.yaml --routines DIR --playbooks DIR [--playbooks DIR]
+                      [--tools tool-names.json] [--taxonomy taxonomy-paths.json]
+                      [--schedules] [--catalog] [--costs]
+
+Standard library only. Playbook files (klank.playbook/v1) are checked by the
+shipped klank-playbook-check, loaded from --playbook-check (default: the copy
+beside this script). Routine task templates are checked by the same code, so a
+reward, a size, a criterion or a subtype means one thing in both formats.
+
+What it proves about the whole company, not one file:
+  wiring   every beat names routines and probes that exist; every routine is
+           on a beat or is the kickoff; every probe is fired by one beat
+  flow     every artifact a routine reads has a writer; every artifact written
+           is read, or names its audience; a `fresh` read has a writer earlier
+           in the same week
+  items    every draft a routine makes is of a registered kind; every kind has
+           a prefix, a way to run, and a measure; every kind is made somewhere
+  gate     only the funding gate funds items or starts runs; every other
+           routine's templates are standing (they observe or prepare, and
+           never change the product); urgent work fits the reserve and is told
+  privacy  private state lives only in the board space; nothing public writes
+           it; no task is granted it; every ask to the board is private
+  money    area shares and the reserve total 100; every subtype belongs to
+           exactly one area; templates fit budgets; standing spend fits
+  board    every ask has a default and a date, or is reserved; the rights have
+           three tiers; the trust ladder names its evidence
+"""
+import importlib.machinery, importlib.util, json, os, re, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TIERS = ["lean", "standard", "full", "swarm"]
+CYCLES = {"week": 1.0, "month": 12 / 52, "quarter": 4 / 52}
+KINDS = {"ceo_wake", "task_ceo_picks", "task_fixed"}
+SENSE = {"artifact": {"id", "from", "artifact", "fresh", "read"},
+         "report": {"id", "from", "routine", "read"},
+         "tool": {"id", "from", "call", "read"},
+         "connector": {"id", "from", "tool_kind", "read", "fallback"},
+         "owner": {"id", "from", "ask", "read"}}
+# Produce kinds. PUBLIC ones put text where anyone can read it.
+PUBLIC = {"post", "pin", "plan", "status", "project"}
+GATE_ONLY = {"fund", "run"}
+PRODUCE = PUBLIC | GATE_ONLY | {"task", "urgent", "draft", "assign", "decide", "file", "question", "moderation", "schedule"}
+PRODUCE_KEYS = {"id", "kind", "writes", "how", "max", "task", "playbook", "channel", "path", "item",
+                "default", "default_after_days", "reserved"}
+ROUTINE_TOP = {"schema", "id", "version", "status", "title", "summary", "area", "owner_view", "budget_usd",
+               "typical_usd", "ceo_minutes", "params", "probes", "sense", "decide", "rights", "produce",
+               "done_when", "report"}
+RHYTHM_TOP = {"schema", "id", "version", "title", "summary", "envelopes", "reserve_pct",
+              "standing_max_pct", "ceo_usd_per_minute", "kickoff", "funding_gate", "areas", "kinds", "rights",
+              "trust_ladder", "urgent", "artifacts", "playbooks", "beats"}
+KIND_KEYS = {"prefix", "primary", "runs_as", "est_usd", "batch", "urgent", "signals", "measure"}
+BOARD_SPACE = "board"
+
+
+def load_shipped(path):
+    loader = importlib.machinery.SourceFileLoader("klank_playbook_check", path)
+    spec = importlib.util.spec_from_loader("klank_playbook_check", loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
+
+
+def cron_field(text, low, high):
+    out = set()
+    for part in text.split(","):
+        step = 1
+        if "/" in part:
+            part, s = part.split("/")
+            step = int(s)
+        if part == "*":
+            a, b = low, high
+        elif "-" in part:
+            a, b = (int(x) for x in part.split("-"))
+        else:
+            a = b = int(part)
+        out.update(range(a, b + 1, step))
+    return sorted(out)
+
+
+def week_fires(cron):
+    """Minutes from Monday 00:00 at which a cron fires in one week (day-of-month and month ignored)."""
+    minute, hour, _dom, _month, dow = cron.split()
+    days = sorted({(d % 7 + 6) % 7 for d in cron_field(dow, 0, 7)})
+    return sorted(d * 1440 + h * 60 + m for d in days for h in cron_field(hour, 0, 23) for m in cron_field(minute, 0, 59))
+
+
+def main(argv):
+    opts = {"--routines": [], "--playbooks": [], "--tools": None, "--taxonomy": None, "--playbook-check": None}
+    flags, files, args = set(), [], list(argv)
+    while args:
+        arg = args.pop(0)
+        if arg in opts:
+            value = args.pop(0)
+            opts[arg].append(value) if isinstance(opts[arg], list) else opts.__setitem__(arg, value)
+        elif arg.startswith("--"):
+            flags.add(arg)
+        else:
+            files.append(arg)
+    if len(files) != 1:
+        print(__doc__)
+        return 2
+    shipped = load_shipped(opts["--playbook-check"] or os.path.join(HERE, "klank-playbook-check"))
+    tools = taxonomy = None
+    if opts["--tools"]:
+        tools = {n for group in json.load(open(opts["--tools"])).values() for n in group}
+    if opts["--taxonomy"]:
+        taxonomy = set(json.load(open(opts["--taxonomy"])))
+
+    errors = []
+    err = errors.append
+
+    def read(path):
+        try:
+            return shipped.parse(open(path, encoding="utf-8").read())
+        except shipped.Bad as problem:
+            err(f"{path}: {problem}")
+            return None
+
+    def only(where, obj, allowed):
+        for key in obj:
+            if key not in allowed:
+                err(f"{where}: unknown key {key!r}")
+
+    def need(where, obj, key, kind, limit=None):
+        value = obj.get(key) if isinstance(obj, dict) else None
+        if not isinstance(value, kind) or isinstance(value, bool) and kind is not bool:
+            err(f"{where}: {key} is required")
+            return None
+        if limit and isinstance(value, str) and len(value.strip()) > limit:
+            err(f"{where}.{key}: longer than {limit} characters")
+        return value
+
+    # ---- the rhythm -------------------------------------------------------
+    rhythm = read(files[0])
+    if not isinstance(rhythm, dict):
+        print("\n".join(errors), file=sys.stderr)
+        return 1
+    only("rhythm", rhythm, RHYTHM_TOP)
+    if rhythm.get("schema") != "klank.rhythm/v1":
+        err("rhythm: schema must be klank.rhythm/v1")
+    for key, kind, limit in (("id", str, None), ("version", int, None), ("title", str, 60), ("summary", str, 200)):
+        need("rhythm", rhythm, key, kind, limit)
+    envelopes = need("rhythm", rhythm, "envelopes", dict) or {}
+    for tier in envelopes:
+        if tier not in TIERS:
+            err(f"envelopes.{tier}: not a tier ({', '.join(TIERS)})")
+        need("envelopes", envelopes, tier, (int, float))
+    reserve = need("rhythm", rhythm, "reserve_pct", int) or 0
+    standing_max = need("rhythm", rhythm, "standing_max_pct", int) or 0
+    gate = need("rhythm", rhythm, "funding_gate", str)
+    kickoff = need("rhythm", rhythm, "kickoff", str)
+    areas = need("rhythm", rhythm, "areas", dict) or {}
+    kinds = need("rhythm", rhythm, "kinds", dict) or {}
+    artifacts = need("rhythm", rhythm, "artifacts", dict) or {}
+    beats = need("rhythm", rhythm, "beats", dict) or {}
+    run_playbooks = rhythm.get("playbooks") or {}
+
+    share = reserve
+    for aid, area in areas.items():
+        only(f"areas.{aid}", area, {"title", "types", "share_pct", "seat"})
+        share += need(f"areas.{aid}", area, "share_pct", int) or 0
+        need(f"areas.{aid}", area, "types", list)
+        need(f"areas.{aid}", area, "seat", str, 60)
+    if share != 100:
+        err(f"areas: shares plus reserve_pct total {share}, not 100")
+
+    def area_of(path):
+        best = None
+        for aid, area in areas.items():
+            for prefix in area.get("types") or []:
+                if (path == prefix or path.startswith(prefix + ".")) and (best is None or len(prefix) > len(best[1])):
+                    best = (aid, prefix)
+        return best[0] if best else None
+
+    seen_prefix = {}
+    for aid, area in areas.items():
+        for prefix in area.get("types") or []:
+            if prefix in seen_prefix:
+                err(f"areas: {prefix!r} is in both {seen_prefix[prefix]} and {aid}")
+            seen_prefix[prefix] = aid
+    for path in sorted(taxonomy or []):
+        if path.split(".")[0] not in ("channel", "chain") and area_of(path) is None:
+            err(f"areas: subtype {path} belongs to no area")
+
+    # ---- the board: rights, trust ladder, urgent path -----------------------
+    rights = need("rhythm", rhythm, "rights", dict) or {}
+    only("rights", rights, {"alone", "tell", "ask"})
+    for tier in ("alone", "tell", "ask"):
+        if not isinstance(rights.get(tier), list) or not rights[tier]:
+            err(f"rights.{tier}: list what the CEO decides at this tier")
+    ladder = need("rhythm", rhythm, "trust_ladder", list) or []
+    if len(ladder) < 2:
+        err("trust_ladder: at least two levels")
+    for i, level in enumerate(ladder):
+        only(f"trust_ladder[{i}]", level, {"level", "board_approves", "evidence"})
+        for key in ("level", "board_approves", "evidence"):
+            need(f"trust_ladder[{i}]", level, key, str, 300)
+    urgent_rule = need("rhythm", rhythm, "urgent", dict) or {}
+    only("urgent", urgent_rule, {"means", "pays_from", "tell"})
+    for key in ("means", "pays_from", "tell"):
+        need("urgent", urgent_rule, key, str, 300)
+
+    # ---- artifacts: one home each, private only in the board space ----------
+    def is_private(name):
+        return bool(artifacts.get(name, {}).get("private"))
+
+    for name, art in artifacts.items():
+        only(f"artifacts.{name}", art, {"home", "holds", "private", "audience"})
+        home = need(f"artifacts.{name}", art, "home", str) or ""
+        need(f"artifacts.{name}", art, "holds", str, 200)
+        if art.get("audience") not in (None, "owner", "members", "public"):
+            err(f"artifacts.{name}.audience must be owner, members or public")
+        in_board = home.startswith(f"space {BOARD_SPACE}/")
+        if art.get("private") is True and not in_board:
+            err(f"artifacts.{name}: private state lives only in the {BOARD_SPACE} space; its home {home!r} can be read by others")
+        if in_board and art.get("private") is not True:
+            err(f"artifacts.{name}: a home in the {BOARD_SPACE} space must be marked private")
+        if art.get("audience") == "owner" and not home.startswith("space "):
+            err(f"artifacts.{name}: an owner-only artifact cannot live in a public home")
+
+    # ---- playbooks: checked by the shipped checker, unchanged --------------
+    playbooks = {}
+    for folder in opts["--playbooks"]:
+        for file in sorted(os.listdir(folder)):
+            if file.endswith(".yaml"):
+                doc = read(os.path.join(folder, file))
+                if doc is None:
+                    continue
+                result = shipped.check(doc, file[:-5], tools, taxonomy)
+                for problem in (result if isinstance(result, list) else result[0]):
+                    err(f"{folder}/{file}: {problem}")
+                playbooks[file[:-5]] = doc   # a later folder wins, like a community copy
+    for pid, entry in run_playbooks.items():
+        only(f"playbooks.{pid}", entry, {"area", "writes"})
+        if pid not in playbooks:
+            err(f"playbooks.{pid}: no such playbook file")
+        for name in entry.get("writes") or []:
+            if name not in artifacts:
+                err(f"playbooks.{pid}.writes: {name!r} is not an artifact")
+            elif is_private(name):
+                err(f"playbooks.{pid}.writes: a run's sheet is public and cannot hold private {name}")
+    for pid, doc in playbooks.items():
+        for sid, stage in (doc.get("stages") or {}).items():
+            for task in stage.get("tasks") or [] if isinstance(stage, dict) else []:
+                for grant in task.get("storage") or []:
+                    if grant.get("space") == BOARD_SPACE:
+                        err(f"playbook {pid}.{sid}: a task is granted the private {BOARD_SPACE} space")
+
+    # ---- item kinds --------------------------------------------------------
+    prefixes = set()
+    for kid, kind in kinds.items():
+        where = f"kinds.{kid}"
+        only(where, kind, KIND_KEYS)
+        prefix = need(where, kind, "prefix", str) or ""
+        if not re.fullmatch(r"[A-Z][a-z]+", prefix) or prefix in prefixes or prefix == "Probe":
+            err(f"{where}.prefix must be one capitalised word, unique, and not Probe")
+        prefixes.add(prefix)
+        primary = need(where, kind, "primary", str) or ""
+        if taxonomy is not None and primary not in taxonomy:
+            err(f"{where}.primary {primary!r} is not in the taxonomy list")
+        if area_of(primary) is None:
+            err(f"{where}.primary belongs to no area")
+        runs_as = need(where, kind, "runs_as", str)
+        if runs_as not in ("task", "ceo") and runs_as not in run_playbooks:
+            err(f"{where}.runs_as must be task, ceo, or a playbook listed in the rhythm")
+        est = need(where, kind, "est_usd", (int, float))
+        if est is not None and (est < 0 or (runs_as == "ceo") != (est == 0)):
+            err(f"{where}.est_usd is 0 for the CEO's own work and above 0 otherwise")
+        need(where, kind, "signals", str, 300)
+        measure = need(where, kind, "measure", dict) or {}
+        only(f"{where}.measure", measure, {"after_days", "check"})
+        days = need(f"{where}.measure", measure, "after_days", int)
+        if days is not None and not 1 <= days <= 60:
+            err(f"{where}.measure.after_days must be 1 to 60")
+        need(f"{where}.measure", measure, "check", str, 300)
+    for pid in run_playbooks:
+        if not any(k.get("runs_as") == pid for k in kinds.values()):
+            err(f"playbooks.{pid}: no item kind runs as it, so nothing could ever be funded into it")
+
+    # ---- routines ---------------------------------------------------------
+    routines, probes, emitted, urgent_costs = {}, {}, set(), {}
+    for folder in opts["--routines"]:
+        for file in sorted(os.listdir(folder)):
+            if not file.endswith(".yaml"):
+                continue
+            doc = read(os.path.join(folder, file))
+            if not isinstance(doc, dict):
+                continue
+            rid, where = file[:-5], f"{folder}/{file}"
+            routines[rid] = doc
+            stub = doc.get("status") == "stub"
+            only(where, doc, ROUTINE_TOP)
+            if doc.get("schema") != "klank.routine/v1":
+                err(f"{where}: schema must be klank.routine/v1")
+            if doc.get("id") != rid:
+                err(f"{where}: id must equal the file name")
+            if doc.get("status") not in (None, "stub"):
+                err(f"{where}: status may only be stub")
+            need(where, doc, "version", int)
+            need(where, doc, "title", str, 60)
+            need(where, doc, "summary", str, 200)
+            if doc.get("area") != "company" and doc.get("area") not in areas:
+                err(f"{where}: area must be company or one of {', '.join(areas)}")
+            budget = need(where, doc, "budget_usd", (int, float)) or 0
+            typical = need(where, doc, "typical_usd", (int, float)) or 0
+            if typical > budget:
+                err(f"{where}: typical_usd is above budget_usd")
+            need(where, doc, "ceo_minutes", int)
+            own_rights = doc.get("rights") or {}
+            if not stub:
+                need(where, doc, "owner_view", str, 900)
+                need(where, doc, "decide", str)
+                need(where, doc, "done_when", str, 300)
+                need(where, doc, "report", str, 900)
+                only(f"{where}.rights", own_rights, {"alone", "tell"})
+                if not isinstance(own_rights.get("alone"), list) or not own_rights["alone"]:
+                    err(f"{where}: rights.alone lists what the CEO settles here without the board")
+            templates, cost, urgent_cost, ids = [], 0.0, 0.0, set()
+
+            def template(tw, task):
+                """A template of a routine that is not the funding gate observes or prepares. It never changes the product."""
+                for grant in task.get("storage") or []:
+                    if grant.get("space") == BOARD_SPACE:
+                        err(f"{tw}: a task is granted the private {BOARD_SPACE} space")
+
+            for i, probe in enumerate(doc.get("probes") or []):
+                slot = probe.get("slot")
+                pw = f"{where}.probes[{i}]"
+                probes[f"{rid}.{slot}"] = probe
+                if probe.get("writes") not in artifacts:
+                    err(f"{pw}: writes must name an artifact")
+                elif is_private(probe["writes"]):
+                    err(f"{pw}: a worker cannot write private {probe['writes']}")
+                if not isinstance(probe.get("on_pick"), str):
+                    err(f"{pw}: on_pick says what the CEO does when the schedule hands it the task")
+                if not str(probe.get("title", "")).startswith(f"Probe {slot}: "):
+                    err(f"{pw}: its title must start with 'Probe {slot}: '. A pick wake carries only the brief, "
+                        "so the title is how the CEO knows which probe it holds")
+                if probe.get("code"):
+                    err(f"{pw}: a probe observes. It is never a code task")
+                template(pw, probe)
+                templates.append({k: v for k, v in probe.items() if k not in ("writes", "on_pick")})
+                cost += probe.get("reward_usd") or 0
+            for i, sense in enumerate(doc.get("sense") or []):
+                sw = f"{where}.sense[{i}]"
+                kind = sense.get("from")
+                if kind not in SENSE:
+                    err(f"{sw}: from must be one of {', '.join(SENSE)}")
+                    continue
+                only(sw, sense, SENSE[kind])
+                for key in SENSE[kind] - {"fresh", "from"} - (set() if not stub else {"read", "call", "tool_kind", "fallback", "ask"}):
+                    need(sw, sense, key, str)
+                if kind == "owner" and rid != kickoff:
+                    err(f"{sw}: only the kickoff waits on the owner's words. Every other routine reads board-guidance "
+                        "and puts its asks in the queue with a default")
+                if sense.get("id") in ids:
+                    err(f"{sw}: id appears twice")
+                ids.add(sense.get("id"))
+            if not doc.get("sense"):
+                err(f"{where}: a routine senses at least one source")
+            for i, item in enumerate(doc.get("produce") or []):
+                pw = f"{where}.produce[{i}]"
+                only(pw, item, PRODUCE_KEYS)
+                kind = item.get("kind")
+                if kind not in PRODUCE:
+                    err(f"{pw}: kind must be one of {', '.join(sorted(PRODUCE))}")
+                if not stub:
+                    need(pw, item, "how", str)
+                if item.get("id") in ids:
+                    err(f"{pw}: id appears twice")
+                ids.add(item.get("id"))
+                writes = item.get("writes")
+                if writes is not None and writes not in artifacts:
+                    err(f"{pw}: writes {writes!r} is not an artifact")
+                    writes = None
+                # gate
+                if kind in GATE_ONLY and rid != gate:
+                    err(f"{pw}: only the funding gate ({gate}) funds items or starts runs. Make a draft item instead, "
+                        "or use the urgent path")
+                if kind == "run":
+                    if item.get("playbook") not in playbooks:
+                        err(f"{pw}: playbook {item.get('playbook')!r} has no file")
+                    if item.get("playbook") not in run_playbooks:
+                        err(f"{pw}: playbook {item.get('playbook')!r} is not listed in the rhythm")
+                # items
+                if kind == "draft":
+                    if item.get("item") not in kinds:
+                        err(f"{pw}: a draft is an item and names its kind, one of {', '.join(kinds)}")
+                    else:
+                        emitted.add(item["item"])
+                    if writes != "backlog":
+                        err(f"{pw}: a draft item writes the backlog")
+                elif "item" in item and kind != "urgent":
+                    err(f"{pw}: only a draft or urgent work names an item kind")
+                if kind == "urgent":
+                    if not kinds.get(item.get("item"), {}).get("urgent"):
+                        err(f"{pw}: urgent work names an item kind marked urgent in the rhythm")
+                    if not (stub or any("urgent" in str(line).lower() for line in own_rights.get("tell") or [])):
+                        err(f"{pw}: urgent work is told to the board at once. List it under rights.tell")
+                # privacy
+                if writes and is_private(writes):
+                    if kind in PUBLIC or kind in ("task", "urgent", "draft", "run", "fund"):
+                        err(f"{pw}: a {kind} is public and cannot hold private {writes}")
+                    if kind == "file" and not str(item.get("path", "")).startswith(f"{BOARD_SPACE}/"):
+                        err(f"{pw}: private {writes} is written only under {BOARD_SPACE}/")
+                if kind == "file":
+                    if not isinstance(item.get("path"), str):
+                        err(f"{pw}: a file names its path")
+                    elif item["path"].startswith(f"{BOARD_SPACE}/") and not (writes and is_private(writes)):
+                        err(f"{pw}: a file under {BOARD_SPACE}/ writes a private artifact")
+                if kind in ("project", "file", "plan", "pin") and "writes" not in item:
+                    err(f"{pw}: a {kind} is durable state and must name the artifact it writes")
+                if kind in ("post", "pin") and not isinstance(item.get("channel"), str):
+                    err(f"{pw}: a {kind} names its channel")
+                # board
+                if kind == "question":
+                    if not (writes and is_private(writes)):
+                        err(f"{pw}: an ask to the board is written to a private artifact, never to a public one")
+                    has_default = isinstance(item.get("default"), str)
+                    days = item.get("default_after_days")
+                    if item.get("reserved") is True:
+                        if has_default or days is not None:
+                            err(f"{pw}: a reserved ask has no default")
+                    elif not (has_default and isinstance(days, int) and 0 <= days <= 14):
+                        err(f"{pw}: a board ask has a default and default_after_days (0 to 14), or reserved: true")
+                # templates and money
+                if "task" in item:
+                    if kind not in ("task", "urgent"):
+                        err(f"{pw}: only a task or urgent work carries a template")
+                    count = item.get("max")
+                    if not isinstance(count, int) or not 1 <= count <= 12:
+                        err(f"{pw}: a template needs max, 1 to 12")
+                        count = 1
+                    template(pw, item["task"])
+                    templates.append(item["task"])
+                    if kind == "task":
+                        if item["task"].get("code"):
+                            err(f"{pw}: a standing template never changes the product. Code work is an item the "
+                                f"funding gate ({gate}) funds, or urgent work")
+                        cost += (item["task"].get("reward_usd") or 0) * count
+                    else:
+                        urgent_cost += (item["task"].get("reward_usd") or 0) * count
+                elif kind in ("task", "urgent") and not stub:
+                    err(f"{pw}: a {kind} posted by a routine carries its template")
+            if not doc.get("produce"):
+                err(f"{where}: a routine that produces nothing is a report, not a routine")
+            if cost > budget:
+                err(f"{where}: budget_usd {budget} is below the ${cost:g} its standing templates cost")
+            urgent_costs[rid] = urgent_cost
+            # Templates, placeholders and tool names go through the shipped playbook check.
+            text = json.dumps([{k: v for k, v in doc.items() if k not in ("probes", "params")},
+                               [p.get("on_pick") for p in doc.get("probes") or []]])
+            prose = " ".join("{{%s}}" % p for p in shipped.PLACEHOLDER.findall(text))
+            ticks = " ".join(f"`{t}`" for t in shipped.BACKTICKED.findall(text))
+            stages = {"own": {"by": "ceo", "goal": "x", "do": f"{prose} {ticks} x", "done_when": "x", "to": "end"}}
+            start = "own"
+            if templates:
+                stages["market"] = {"by": "market", "goal": "x", "tasks": templates, "to": "own"}
+                start = "market"
+            fake = {"schema": shipped.SCHEMA, "id": rid, "version": 1, "title": "x", "summary": "x", "answers": ["x?"],
+                    "owner_view": "x", "suggest_when": "x", "budget_usd": 1000 if templates else 0, "typical_usd": 0,
+                    "start": {"to": start}, "stages": stages}
+            if doc.get("params"):
+                fake["params"] = doc["params"]
+            result = shipped.check(fake, rid, tools, taxonomy)
+            for problem in (result if isinstance(result, list) else result[0]):
+                err(f"{where}: {problem.replace('stages.market.tasks', 'templates').replace('stages.own.do', 'text')}")
+    for kid in kinds:
+        if kid not in emitted:
+            err(f"kinds.{kid}: no routine makes a draft of this kind, so the backlog never holds one")
+    if gate not in routines:
+        err(f"funding_gate: routine {gate!r} has no file")
+    elif not any(p.get("kind") == "fund" for p in routines[gate].get("produce") or []):
+        err(f"funding_gate: {gate} has no produce of kind fund")
+    if kickoff not in routines:
+        err(f"kickoff: routine {kickoff!r} has no file")
+
+    # ---- beats: wiring and the week's order --------------------------------
+    on_beat, fired_probe, when_written, when_run = set(), {}, {}, {}
+    for bid, beat in beats.items():
+        where = f"beats.{bid}"
+        only(where, beat, {"kind", "cron", "tier", "cycle", "routines", "probe"})
+        if beat.get("kind") not in KINDS:
+            err(f"{where}.kind must be one of {', '.join(sorted(KINDS))}")
+        if beat.get("tier") not in TIERS:
+            err(f"{where}.tier must be one of {', '.join(TIERS)}")
+        if beat.get("cycle") not in CYCLES:
+            err(f"{where}.cycle must be week, month or quarter")
+        cron = need(where, beat, "cron", str) or "0 0 * * 0"
+        try:
+            fires = week_fires(cron)
+        except ValueError:
+            err(f"{where}.cron is not a five-field cron")
+            continue
+        day = sorted({f % 1440 for f in fires})
+        if any(b - a < 15 for a, b in zip(day, day[1:])):
+            err(f"{where}.cron fires less than 15 minutes apart")
+        beat["_fires"] = fires if beat.get("cycle") == "week" else []
+        beat["_per_week"] = len(fires) if beat.get("cycle") == "week" else CYCLES.get(beat.get("cycle"), 0)
+        if beat.get("kind") == "ceo_wake":
+            for rid in need(where, beat, "routines", list) or []:
+                if rid not in routines:
+                    err(f"{where}: routine {rid!r} has no file")
+                    continue
+                on_beat.add(rid)
+                when_run.setdefault(rid, []).extend(beat["_fires"])
+                for item in routines[rid].get("produce") or []:
+                    if "writes" in item:
+                        when_written.setdefault(item["writes"], []).extend(beat["_fires"])
+        else:
+            ref = need(where, beat, "probe", str) or ""
+            if ref not in probes:
+                err(f"{where}: probe {ref!r} is not a probe slot of a routine (routine.slot)")
+                continue
+            if ref in fired_probe:
+                err(f"{where}: probe {ref} is already fired by beat {fired_probe[ref]}")
+            fired_probe[ref] = bid
+            lag = int((probes[ref].get("window_hours") or 1) * 60)
+            when_written.setdefault(probes[ref]["writes"], []).extend(f + lag for f in beat["_fires"])
+    for rid, cost in urgent_costs.items():
+        tiers = [TIERS.index(b["tier"]) for b in beats.values() if rid in (b.get("routines") or []) and b.get("tier") in TIERS]
+        if cost and tiers:
+            reserve_usd = (envelopes.get(TIERS[min(tiers)]) or 0) * reserve / 100
+            if cost > reserve_usd:
+                err(f"routine {rid}: its urgent work could cost ${cost:g}, above the ${reserve_usd:g} weekly reserve "
+                    f"of the {TIERS[min(tiers)]} tier")
+    for rid in routines:
+        if rid not in on_beat and rid != kickoff:
+            err(f"routine {rid}: on no beat, so no wake ever reaches it")
+    for ref in probes:
+        if ref not in fired_probe:
+            err(f"probe {ref}: fired by no beat")
+
+    # ---- flow --------------------------------------------------------------
+    writers = set(when_written) | {n for e in run_playbooks.values() for n in e.get("writes") or []}
+    writers |= {p["writes"] for p in (routines.get(kickoff) or {}).get("produce") or [] if "writes" in p}
+    readers = set()
+    for rid, doc in routines.items():
+        for sense in doc.get("sense") or []:
+            if sense.get("from") == "report" and sense.get("routine") not in routines:
+                err(f"routine {rid}: reads the report of {sense.get('routine')!r}, which has no file")
+            if sense.get("from") != "artifact":
+                continue
+            name = sense.get("artifact")
+            readers.add(name)
+            if name not in artifacts:
+                err(f"routine {rid}: reads {name!r}, which is not an artifact")
+            elif name not in writers:
+                err(f"routine {rid}: reads {name}, which nothing writes")
+            elif sense.get("fresh"):
+                for fire in when_run.get(rid, []):
+                    if not any(w <= fire for w in when_written.get(name, [])):
+                        d, m = divmod(fire, 1440)
+                        err(f"routine {rid}: needs a fresh {name} on day {d + 1} at {m // 60:02d}:{m % 60:02d}, "
+                            "but nothing has written it yet that week")
+    for name, art in artifacts.items():
+        if name not in writers:
+            err(f"artifact {name}: nothing writes it")
+        if name not in readers and not art.get("audience"):
+            err(f"artifact {name}: nothing reads it and it names no audience")
+
+    # ---- money by tier and area --------------------------------------------
+    rate = rhythm.get("ceo_usd_per_minute") or 0.12
+    table = {}
+    for tier_index, tier in enumerate(TIERS):
+        if not any(b.get("tier") == tier for b in beats.values()):
+            continue
+        if tier not in envelopes:
+            err(f"envelopes.{tier} is required: beats run on that tier")
+            continue
+        by_area, minutes, wakes = {}, 0.0, 0.0
+        for bid, beat in beats.items():
+            if beat.get("tier") not in TIERS[: tier_index + 1] or "_per_week" not in beat:
+                continue
+            n = beat["_per_week"]
+            if beat.get("kind") == "ceo_wake":
+                wakes += n
+                for rid in beat.get("routines") or []:
+                    doc = routines.get(rid) or {}
+                    minutes += n * (doc.get("ceo_minutes") or 0)
+                    for item in doc.get("produce") or []:
+                        if item.get("kind") == "task" and "task" in item:
+                            a = area_of(item["task"].get("primary") or "") or "?"
+                            by_area[a] = by_area.get(a, 0) + n * (item["task"].get("reward_usd") or 0) * (item.get("max") or 1)
+            elif beat.get("probe") in probes:
+                probe = probes[beat["probe"]]
+                a = area_of(probe.get("primary") or "") or "?"
+                by_area[a] = by_area.get(a, 0) + n * (probe.get("reward_usd") or 0)
+        standing = sum(by_area.values())
+        envelope = envelopes.get(tier) or 0
+        table[tier] = (by_area, standing, wakes, minutes, envelope)
+        if standing > envelope * standing_max / 100:
+            err(f"tier {tier}: standing spend ${standing:.2f} a week is above {standing_max}% of the ${envelope:g} envelope")
+        for a, spent in by_area.items():
+            cap = envelope * (areas.get(a, {}).get("share_pct") or 0) / 100
+            if spent > cap:
+                err(f"tier {tier}: area {a} has ${spent:.2f} of standing spend against a ${cap:.2f} weekly share")
+
+    for problem in errors:
+        print(problem, file=sys.stderr)
+    if errors:
+        return 1
+
+    if "--costs" in flags:
+        print("| Tier | Envelope | Wakes a week | CEO minutes | CEO compute | Standing rewards, at most | " + " | ".join(areas) + " |")
+        print("|---|---|---|---|---|---|" + "---|" * len(areas))
+        for tier, (by_area, standing, wakes, minutes, envelope) in table.items():
+            print(f"| {tier} | ${envelope:g} | {wakes:.1f} | {minutes:.0f} | ${minutes * rate:.2f} | ${standing:.2f} | "
+                  + " | ".join(f"${by_area.get(a, 0):.2f}" for a in areas) + " |")
+    if "--schedules" in flags:
+        print("| Beat | Tier | Kind | Cron | What `create_schedule` gets |")
+        print("|---|---|---|---|---|")
+        for bid, beat in beats.items():
+            if beat["kind"] == "ceo_wake":
+                what = (f"instructions: \"Beat {bid} of {rhythm['id']}@{rhythm['version']}. "
+                        f"Load klank-company and run: {', '.join(beat['routines'])}.\"")
+            else:
+                slot = beat["probe"].split(".")[1]
+                what = (f"task_template from probe {beat['probe']}; instructions: its brief. "
+                        f"The task's title starts \"Probe {slot}: \", which routes the pick wake")
+            print(f"| `{bid}` | {beat['tier']} | {beat['kind']} | `{beat['cron']}` | {what} |")
+    if "--catalog" in flags:
+        on = {}
+        for bid, beat in beats.items():
+            for rid in beat.get("routines") or []:
+                on.setdefault(rid, []).append(f"`{bid}` `{beat['cron']}`")
+        print("| Routine | Area | Trigger | Reads | Produces | Rewards a run | CEO time | Spec |")
+        print("|---|---|---|---|---|---|---|---|")
+        for rid, doc in sorted(routines.items(), key=lambda kv: (kv[1].get("area") != "company", kv[1].get("area"), kv[0])):
+            reads = sorted({s.get("artifact") or ("report:" + s["routine"] if s.get("routine") else s.get("from")) for s in doc["sense"]})
+            makes = sorted({(p.get("item") and p["kind"] + ":" + p["item"]) or p.get("writes") or p["kind"] for p in doc["produce"]})
+            fired = [f"probe `{ref.split('.')[1]}` on `{b}`" for ref, b in fired_probe.items() if ref.startswith(rid + ".")]
+            trigger = "; ".join(on.get(rid, []) + fired) or "no Company project exists"
+            print(f"| `{rid}` {doc['summary']} | {doc['area']} | {trigger} | {', '.join(reads)} | "
+                  f"{', '.join(makes)} | ${doc['typical_usd']:g} to ${doc['budget_usd']:g} | {doc['ceo_minutes']} min | "
+                  f"{'stub' if doc.get('status') == 'stub' else 'full'} |")
+    stubs = sum(1 for d in routines.values() if d.get("status") == "stub")
+    print(f"ok: {len(beats)} beats, {len(routines)} routines ({stubs} stubs), {len(probes)} probes, "
+          f"{len(kinds)} item kinds, {len(playbooks)} playbooks, {len(artifacts)} artifacts", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

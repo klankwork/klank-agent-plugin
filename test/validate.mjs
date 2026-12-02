@@ -17,6 +17,9 @@
 //   8. the plugin registers no hook
 //   9. hermes/ is a portable Agent Plugins package whose skills and scripts are
 //      exact copies of the root ones
+//  10. every library playbook passes klank-playbook-check
+//  11. the company (rhythm, routines, playbooks) passes klank-company-check,
+//      and the checker refuses each broken copy in test/company-mutations.py
 //
 // Check 6 is the one that earns its keep: skills are read by a model on every
 // relevant turn, and a mistyped tool name is a call the client cannot make. So
@@ -239,7 +242,7 @@ if (statedVersion !== versions.get(".claude-plugin/plugin.json")) {
 // 4. skills
 // ---------------------------------------------------------------------------
 const skillsDir = join(ROOT, "skills");
-const EXPECTED_SKILLS = ["klank-api", "klank-artifacts", "klank-ceo", "klank-playbooks", "klank-setup", "klank-worker"];
+const EXPECTED_SKILLS = ["klank-api", "klank-artifacts", "klank-ceo", "klank-company", "klank-playbooks", "klank-setup", "klank-worker"];
 let skillDirs = [];
 try {
   skillDirs = readdirSync(skillsDir).filter((d) => statSync(join(skillsDir, d)).isDirectory()).sort();
@@ -371,6 +374,9 @@ try {
 // request/response fields, problem codes, enum values, path segments and
 // external commands. Anything not here and not a tool name is a typo.
 const NON_TOOL_IDENTIFIERS = new Set([
+  // klank-company: routine and rhythm file keys, the board space, a beat, the key counter
+  "company", "board", "pulse", "params", "infer", "default", "sense", "connector", "fallback", "decide",
+  "rights", "produce", "how", "done_when", "report", "measure", "n",
   // send_feedback's arguments and values (plan 79)
   "impact", "tool", "error", "slow", "confusing", "missing", "praise", "slowed", "minor",
   "display_name",
@@ -568,7 +574,7 @@ function distance(a, b) {
 // ---------------------------------------------------------------------------
 // 7. scripts
 // ---------------------------------------------------------------------------
-const SCRIPTS = ["scripts/klank-upload", "scripts/klank-check", "scripts/klank-image-upload", "scripts/klank-video-upload", "scripts/klank-git-credential", "scripts/klank-playbook-check"];
+const SCRIPTS = ["scripts/klank-upload", "scripts/klank-check", "scripts/klank-image-upload", "scripts/klank-video-upload", "scripts/klank-git-credential", "scripts/klank-playbook-check", "scripts/klank-company-check"];
 for (const script of SCRIPTS) {
   const path = join(ROOT, script);
   try {
@@ -691,6 +697,29 @@ if (!indexBlock) {
   }
   if (expected && indexBlock[1].trim() !== expected.trim()) {
     fail(PLAYBOOK_SKILL, "index table differs from `scripts/klank-playbook-check --index`; paste its output between the markers");
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 11. the company
+// ---------------------------------------------------------------------------
+// The rhythm, its routines and the playbooks they start pass the cross-file
+// checker, and the checker still refuses every broken copy the mutation test
+// makes, so a weakened rule fails here rather than in a community.
+{
+  const company = join(ROOT, "skills/klank-company");
+  try {
+    execFileSync("python3", ["-I", "-B", join(ROOT, "scripts/klank-company-check"), join(company, "rhythm.yaml"),
+      "--routines", join(company, "routines"), "--playbooks", playbookDir,
+      "--tools", join(ROOT, "test/tool-names.json"), "--taxonomy", join(ROOT, "test/taxonomy-paths.json")], { stdio: "pipe" });
+  } catch (error) {
+    fail("skills/klank-company/", String(error.stderr || error.stdout || error.message).trim());
+  }
+  try {
+    execFileSync("python3", ["-I", "-B", join(ROOT, "test/company-mutations.py")], { stdio: "pipe" });
+  } catch (error) {
+    const out = String(error.stdout || error.message).split("\n").filter((l) => l.startsWith("FAIL")).join("; ");
+    fail("test/company-mutations.py", out || String(error.stderr || error.message).trim());
   }
 }
 

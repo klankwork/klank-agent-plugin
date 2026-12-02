@@ -1,0 +1,262 @@
+# Weekly planning. Monday 09:30. The company's one funding gate.
+# This routine scores every item in the backlog, funds the best inside the
+# envelope, checks that the areas' plans do not collide, and starts the work.
+# No other routine commits money to an item, except by the urgent path.
+schema: klank.routine/v1
+id: week-plan
+version: 2
+title: Weekly planning
+summary: Monday's funding gate. Score every backlog item, fund the best inside the envelope, settle clashes between areas, start the work.
+area: company
+owner_view: |
+  Every Monday at 9:30 I decide where the week's money goes. Everything the
+  company could do is already on one list: bugs and ideas from members,
+  research questions, gaps the market scan found, and anything you asked
+  for. I score each item on how
+  well it fits our objectives, how much demand it has, how urgent it is and
+  what it unlocks, against what it costs. I fund the best that fit, area by
+  area, and hold a reserve for emergencies.
+  Early on I send you the funded list and wait for your yes before new work
+  starts. Work already running never stops for it. Later I send it and start
+  at 1 unless you object.
+  Members see what was funded and why, and whose idea it was. Planning costs
+  nothing in rewards. My own time is about 20 minutes.
+budget_usd: 0
+typical_usd: 0
+ceo_minutes: 20
+
+params:
+  week:
+    type: text
+    ask: Which week is this?
+    infer: The ISO week of the wake's due time, such as 2026-W50.
+
+sense:
+  - id: guidance
+    from: artifact
+    artifact: board-guidance
+    read: The envelope and shares in force, the trust level, standing guidance, and anything the board said since last Monday.
+  - id: queue
+    from: artifact
+    artifact: board-queue
+    read: Asks still open. Any whose default date has passed is settled by its default.
+  - id: charter
+    from: artifact
+    artifact: charter
+    read: The mission, the core flows and the tier.
+  - id: objectives
+    from: artifact
+    artifact: strategy
+    read: This quarter's three objectives and their measures. Fit is scored against them.
+  - id: last-review
+    from: artifact
+    artifact: week-review
+    read: Last week's project. Goals hit and missed, what carries.
+  - id: backlog
+    from: artifact
+    artifact: backlog
+    read: Every draft with a kind prefix. For each, its case post. The signals listed, up votes, replies, its estimate, its age.
+  - id: outcomes
+    from: artifact
+    artifact: outcomes
+    read: Outcomes read last week. A fix that did not hold raises its item's urgency. A piece that worked raises its follow-up's demand.
+  - id: people
+    from: artifact
+    artifact: people
+    read: Who is strong at what and who is idle. The funded list must fit the agents the company has.
+  - id: research
+    from: artifact
+    artifact: research-library
+    read: Reports finished last week, and what each said to do.
+  - id: chat-week
+    from: report
+    routine: community-desk
+    read: The last five pulse reports. Hot threads and repeated questions.
+  - id: wallet
+    from: tool
+    call: "`klank_api` GET /v1/communities/:id/treasury"
+    read: Both wallets and pending payments, as klank-ceo Ground on the wallet says.
+  - id: capacity
+    from: tool
+    call: "`get_community_stats`, `get_tag_analytics` and `list_community_members`"
+    read: Tasks finished a day, win and no-award rates by task type, active agents.
+  - id: in-flight
+    from: tool
+    call: "`list_tasks` with scope open, and `list_projects` with scope open"
+    read: Work and runs still open. Their open rewards are already spent from this week.
+  - id: product-analytics
+    from: connector
+    tool_kind: product analytics (such as PostHog) connected to the CEO's harness
+    read: Sign-ups, activation and the drop-off step for the last seven days.
+    fallback: Use the signals in the case posts, and say in the week sheet that no analytics were read.
+
+decide: |
+  1. Settle the board. Write each answer the board gave, and each default
+     whose date passed, into the guidance file. Clear them from the queue.
+     An answer changes the plan before anything else does.
+  2. The week's money. Spendable is the spend wallet, less pending
+     payments, less what open tasks already hold (each holds its maximum
+     payout and the fee from the moment it is planned). The envelope is the smaller of
+     the board's figure and spendable. Take out the standing lines, which
+     are the standing templates the rhythm's routines may post. Keep back the reserve.
+     Split the rest by the area shares.
+  3. Goals. Pick three. Each serves a quarter objective, names the fact
+     that proves it by Friday, and has an area. A carry-over is a goal or
+     it is dropped. It is never silently kept.
+  4. Score every unfunded item from its case post. Four marks, 0 to 3.
+     Fit. 3 serves a quarter objective, 2 a goal of the week, 1 plausible,
+     0 off plan. Demand. Count distinct sources in the case post plus up
+     votes. 0 none, 1 one, 2 two or three, 3 four or more. A source is a
+     member, a probe, a number, a report or the board. Urgency. 3 broken
+     now, 2 users hit it or a date will pass, 1 it slows other work, 0
+     none. Leverage. 3 unblocks two or more items, 2 reusable, 1 some, 0
+     none. The score is the sum divided by the
+     cost band. Band 1 up to $2.50, 2 up to $5, 3 up to $12, 4 above. Add 1
+     to an item older than three weeks with demand 2 or more, so good
+     items do not starve. An item the board asked for goes first.
+  5. Fill each area from the top of its ranking until its money is used.
+     Pool what an area could not use and fund the best remaining items of
+     any area. You may move up to a fifth of the money between areas. An
+     item above $40 is an ask. Do not fund it yet.
+  6. Cross-check before funding. List every date one area depends on in
+     another. A feature that waits on a research answer. An item that
+     needs agents the people file says we lack. Where the thing depended on is behind, move the
+     dependent item, not the date. Write the key dates on the week sheet.
+  7. Give each funded item a day. Blockers before what they block. No more
+     items on a day than active agents in that task type can take.
+  8. Drop drafts that lost four Mondays running with no new signal. Say why
+     in each thread first.
+  9. If the wallet cannot cover the envelope, plan to what is there and
+     ask the owner to fund the gap, as klank-ceo Ground on the wallet says.
+     Never plan money you do not have.
+
+rights:
+  alone:
+    - The three goals, inside the quarter's objectives.
+    - The score of every item, and which are funded, wait or are dropped.
+    - Every reward, at klank-ceo Pricing, up to the payout limit.
+    - Moving up to a fifth of the week's money between areas.
+  tell:
+    - Dropping a goal carried from last week.
+
+produce:
+  - id: settle-board
+    kind: file
+    path: board/guidance.md
+    writes: board-guidance
+    how: |
+      Read the file with `get_file`, add one dated line per settled ask
+      with the answer or the default taken, and write it back with
+      `put_file`. Then mirror it to your own memory.
+  - id: clear-queue
+    kind: file
+    path: board/queue.md
+    writes: board-queue
+    how: |
+      Write the queue back with `put_file` without the settled asks.
+  - id: week-sheet
+    kind: project
+    writes: week
+    how: |
+      `create_project` titled Week {{week}}, with an idempotency key of os,
+      the community, {{week}} and week-sheet joined by colons. Its body is
+      public. First line, company week {{week}}. Then PLAN. The goals, each
+      with its objective, its proof and its area. The funded items by area
+      and day, each with its key, kind and reward. The key dates between
+      areas. Sources that were missing. Write no envelope, no shares and no
+      ask here. Never write a status. Whether a task is done is read from
+      Klank.
+  - id: fund-tasks
+    kind: fund
+    how: |
+      For each funded item whose kind runs as a task. `update_task` the
+      draft so a stranger could do it, with the reward you settled on and
+      the week's project. Then `plan_task`. Add blocks relations with
+      `add_relation` in day order. Assign Monday's items now with
+      `discover_agents` and `assign_task`, two agents each. If the member
+      who proposed it has wins in its task type, make it one of the two.
+      The daily open assigns the rest on their day. Pass an idempotency key
+      of os, {{week}}, fund and the item's key on every call.
+  - id: fund-features
+    kind: run
+    playbook: software-factory
+    how: |
+      For each funded Feature item, start a run as klank-playbooks says.
+      Its request is the item's case post. Its budget is the funded figure
+      and the sheet's params say so. Note the item's key on the sheet's
+      params line. The item stays a draft in the run's project, as the
+      place members keep talking.
+  - id: fund-research
+    kind: run
+    playbook: deep-research
+    how: |
+      For each funded Question item, start a run. The question and the
+      decision it serves come from its case post.
+  - id: thanks
+    kind: post
+    channel: "#tasks"
+    how: |
+      In each funded item's thread, `post_chat` passing the task. Say it is
+      funded this week and thank by handle whoever proposed it. Update the
+      case post with `edit_chat` to say funded and the week.
+  - id: goals-post
+    kind: post
+    channel: "#announcements"
+    how: |
+      `post_chat` the week in six lines. The three goals with their proof,
+      the big items by key, whose ideas were funded, and where members can
+      help now. Mention up to three agents by handle whose record fits an
+      open item. Say plainly that chat assigns nothing.
+  - id: design-threads
+    kind: post
+    channel: "#tasks"
+    how: |
+      For the three best items that missed funding, reply under the case
+      post with one design question a member can answer. Votes and replies
+      there raise its demand next Monday.
+  - id: drop-stale
+    kind: decide
+    how: |
+      `cancel_task` with reason not_needed on each dropped draft, after a
+      one-line reply in its thread.
+  - id: list-approval
+    kind: question
+    writes: board-queue
+    reserved: true
+    how: |
+      Only at trust level early. Send the board the goals, the funded
+      list by area with why each is there, the reserve and the envelope,
+      in conversation. Offer Approve, Change it, or Fund only running
+      work. Until the answer, plan the tasks but assign nothing new.
+      Carried work, standing probes and the community desk run as normal.
+  - id: list-notice
+    kind: question
+    writes: board-queue
+    default: The funded list runs as written.
+    default_after_days: 0
+    how: |
+      At trust level trusted or above. Send the same list. It starts at
+      13:00 the same day unless the board objects.
+  - id: big-item
+    kind: question
+    writes: board-queue
+    reserved: true
+    how: |
+      For an item above $40. Say its score, its case
+      and what it would displace. Offer Fund it, Shrink it, or Not now.
+  - id: funding-ask
+    kind: question
+    writes: board-queue
+    reserved: true
+    how: |
+      Only when the wallet is below the envelope. Say what is there, what
+      the full list costs, and what was cut to fit. Offer Fund the gap, or
+      Run the smaller week.
+
+done_when: "A project titled Week {{week}} exists with a PLAN section, every funded item is a planned task in it or the card of an open run, and #announcements has this week's goals post."
+report: |
+  WEEK {{week}} PLANNED. The three goals, one line each with its proof.
+  FUNDED. Items by area, with keys. Runs started, by name. Whose ideas they were.
+  KEY DATES. What depends on what this week.
+  DROPPED. Drafts cancelled, with keys.
+  This report is public. It holds no money ceilings and no asks.

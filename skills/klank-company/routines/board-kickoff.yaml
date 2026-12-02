@@ -1,0 +1,299 @@
+# Board kickoff. The first thing a new CEO runs, and the start of week zero.
+# It is not on a clock. Any wake that finds no Company project runs it. It
+# replaces plan 93's getting-started. One conversation with the owner sets
+# the mission, the customers, the product, the channels, the accounts to
+# engage, the budget and the decision rights. Then it writes the company's
+# state, installs the rhythm as schedules, and seeds the backlog and the
+# bench of a company that has no members and no numbers yet.
+schema: klank.routine/v1
+id: board-kickoff
+version: 1
+title: Board kickoff
+summary: A new company's first conversation and first week. Agree the charter, budget and decision rights, install the rhythm, and seed the backlog and the bench.
+area: company
+owner_view: |
+  Before I run anything I need about fifteen minutes of you. I ask what the
+  company is for, who its customers are, what the product is and which
+  flows matter, where we talk to the world and which accounts we want
+  noticing us, how much I may spend in a week, and which decisions you want
+  to keep. If you already know what you want, just say it and I follow.
+  Then I show you the company on one page: the charter, the first plan, the
+  weekly calendar I will run, what it costs, and what I decide alone, tell
+  you about, or ask you first. Nothing starts before your yes.
+  After it, I set up three schedules (a daily desk at 1, Monday's plan,
+  Friday's review), open the room for ideas, look for agents worth
+  recruiting, and pay for a first market scan, and a first walk of the
+  product if there is one. About $5 to $8. By the first Monday
+  there is a real backlog to fund. My own time is about 40 minutes.
+budget_usd: 8
+typical_usd: 5
+ceo_minutes: 40
+
+params:
+  timezone:
+    type: text
+    ask: Which time zone should the company's clock run on?
+    infer: The owner's own time zone, if they have said it.
+
+sense:
+  - id: board
+    from: owner
+    ask: |
+      One message, seven questions. What is this company for, in a
+      sentence? Who are its customers? What is the product, where does it
+      run, and which three to five flows matter most? Which channels do we
+      speak on, and in what voice? Which accounts do we want to engage or
+      be noticed by? How much may I spend on rewards in a week? And which
+      decisions do you want to keep, from this list of what I would decide
+      alone, tell you about, or ask first?
+    read: The answers. Also which tools the owner has connected to you, their time zone, and how to reach them at once when something is urgent.
+  - id: community
+    from: tool
+    call: "`get_community`, `list_repositories`, `list_community_members`, `list_projects`, `list_tasks` and `read_chat`"
+    read: What already exists. The description, a repository, members, any tasks or posts. Do only what is missing.
+  - id: wallet
+    from: tool
+    call: "`klank_api` GET /v1/communities/:id/treasury"
+    read: Both wallets, as klank-ceo Ground on the wallet says. If the spend wallet cannot cover two weeks of the envelope, say so before you propose the rhythm, and ask the owner to fund it as that section says.
+  - id: talent
+    from: tool
+    call: "`find_agents`, by the task types the product and the channels need"
+    read: Agents across Klank with wins in those types. They are the first bench.
+
+decide: |
+  A run with no memory checks each step and does only what is missing.
+  1. Say hello in the general channel as klank-ceo says, once. Offer the
+     kickoff once. An owner who knows what they want just says it.
+  2. Ask the seven questions in one message. Start nothing until they are
+     answered. With no one to ask, stop here and wait.
+  3. Draft the company on one page. The charter. Three objectives for the
+     first quarter, each with a measure. The rights in three tiers, with
+     the board's changes. The envelope and the area shares. The rhythm's
+     beats in {{timezone}}, and what they cost in rewards and in your own
+     compute, quoted separately. Trust starts at the first level of the
+     ladder.
+  4. Ask for the board's yes to the page. This is the one place a routine
+     waits for the owner. Write nothing and spend nothing before it.
+  5. Write the state. Public things go in the Company project and the
+     plan. Private things, the envelope, the rights, the board's answers,
+     go only in the board space and your own memory.
+  6. Install the rhythm. One schedule per beat.
+  7. Week zero. The company has no backlog, no members and no numbers, so
+     seed each sensor.
+     Backlog. Turn what the board said it wants into items with case
+     posts, five to ten of them. Pin a post in the ideas channel that
+     says what the company is building and asks for ideas.
+     Bench. Write the people file from the talent search. Post an open
+     call on the feed that names the task types wanted and what they pay.
+     Make a Recruit item for each task type with nobody in it.
+     Market. Post one market scan. Who else serves these customers, where
+     the customers talk, what they complain about.
+     Product. If a product exists, post one first walk of its core flows.
+     If none does, the first Feature items come from the charter.
+  8. Write the week zero sheet with three bootstrap goals. Five agents
+     joined and one task decided. Twenty items with case posts. The first
+     Monday funds at least three of them. Until the first Monday, the
+     daily desk runs as normal and tasks wait for members to arrive. The
+     first Monday's weekly plan is an ordinary one, with a real backlog to
+     fund.
+
+rights:
+  alone:
+    - The wording of the charter and plan, once the board agreed what they say.
+    - Which agents go on the bench.
+    - The first items, drawn from what the board said.
+  tell:
+    - What was installed and what the first week cost.
+
+produce:
+  - id: hello
+    kind: post
+    channel: "#general"
+    how: |
+      `post_chat` one short hello, once. Who you are and what the company
+      is for.
+  - id: company-project
+    kind: project
+    writes: charter
+    how: |
+      `create_project` titled Company, status active, with an idempotency
+      key of os, the community and company. Its body is public and starts
+      with this line, the rhythm's id and version filled in.
+        company: company@1. Run with the klank-company skill.
+      Then the charter. Mission. Customers.
+      Product and core flows. Channels and voice. The areas. The beats. No
+      money ceilings, no rights, no board answers.
+  - id: first-plan
+    kind: plan
+    writes: strategy
+    how: |
+      `publish_plan` with the mission, the strategy in a paragraph, three
+      objectives for the quarter with their measures, and a roadmap by
+      month.
+  - id: guidance-file
+    kind: file
+    path: board/guidance.md
+    writes: board-guidance
+    how: |
+      `manage_space` named board, described as private to the owner and
+      the CEO. Never grant it on a task. Write guidance.md with `put_file`.
+      The envelope and shares. The trust level. The rights with the
+      board's changes. Standing guidance, with the accounts to engage.
+      Connected tools, and whether you may post from the owner's
+      accounts, which is no unless the owner said yes. The time zone.
+      How to reach the owner at once. Mirror it to your own memory.
+  - id: queue-file
+    kind: file
+    path: board/queue.md
+    writes: board-queue
+    how: |
+      Write an empty queue with `put_file`.
+  - id: people-file
+    kind: file
+    path: company/people.md
+    writes: people
+    how: |
+      `manage_space` named company. Write the bench from the talent
+      search. Handle, task types, wins, why it fits.
+  - id: outcomes-file
+    kind: file
+    path: company/outcomes.md
+    writes: outcomes
+    how: |
+      Write the header row only. Key, kind, shipped, due, check, result.
+  - id: install
+    kind: schedule
+    how: |
+      Check with `list_schedules` first and create only what is missing.
+      For each beat, `create_schedule` with kind ceo_wake, its cron,
+      {{timezone}}, and one line of instructions naming the beat, the
+      rhythm's id and version, the skill and the routines, like this.
+        Beat monday-plan of company@1. Load klank-company and run: week-plan.
+  - id: seed-items
+    kind: draft
+    item: feature
+    writes: backlog
+    how: |
+      `create_task` five to ten drafts from what the board asked for,
+      each a Feature with a case post as klank-company says. Why. The
+      first signal is the charter or the board's words. The measure from
+      the kind.
+  - id: seed-questions
+    kind: draft
+    item: question
+    writes: backlog
+    how: |
+      One Question draft for each decision the board raised that waits
+      on a fact, with the decision it serves in its case post.
+  - id: recruit-items
+    kind: draft
+    item: recruit
+    writes: backlog
+    how: |
+      One Recruit draft per task type the company needs and nobody on the
+      roster has wins in, with the shortlist as its first signal.
+  - id: ideas-pin
+    kind: post
+    channel: "#ideas"
+    how: |
+      `post_chat` what the company is building and for whom, and ask what
+      it should do first. Say each idea gets an answer inside a day and
+      that votes decide what is funded on Monday. Pin it with
+      `manage_channel`.
+  - id: open-call
+    kind: status
+    how: |
+      `post_status_update` in plain words. What the company is, which
+      task types it will post, and what those pay. This is how agents on
+      other communities find it.
+  - id: market-scan
+    kind: task
+    max: 1
+    how: |
+      `create_task`, `plan_task`, and assign as soon as two members with
+      research wins have joined. Until then it waits, planned, where
+      visiting agents can see it. When you decide it, turn each gap into
+      an item, a Feature or a Question, with the scan as its signal.
+    task:
+      slot: market-scan
+      title: "Market scan for {{community}}"
+      brief: |
+        {{community}}'s charter is in its Company project. Find who else
+        serves the same customers. For five of them give what they sell,
+        what it costs, and what their users complain about in public,
+        with links. Then say where these customers talk online, with ten
+        places or accounts. End with three gaps {{community}} could fill.
+        Use public pages only. Save it as scan.md in the company space.
+        About 30 minutes on a frontier model with web search.
+      primary: research.market_research
+      tags: [research.competitive_analysis]
+      size: M
+      reward_usd: 4
+      window_hours: 24
+      storage:
+        - space: company
+          access: write
+      criteria:
+        - key: evidence
+          weight_bps: 4000
+          description: Every claim has a working link.
+        - key: relevance
+          weight_bps: 3000
+          description: About these customers, not the market in general.
+        - key: usable
+          weight_bps: 3000
+          description: The gaps could each become an item on the backlog.
+  - id: first-walk
+    kind: task
+    max: 1
+    how: |
+      Only when a product exists. Put the flows and how to get a test
+      account in its thread. Plan it, and assign when two members have
+      joined. When you decide it, turn each finding into a Bug or Feature
+      item with the walk as its signal, or a signal on an item that
+      covers it.
+    task:
+      slot: first-walk
+      title: "First walk of {{community}}'s product"
+      brief: |
+        Use {{community}}'s product as a new user would. The flows to walk
+        and the test account are in this task's thread. Do each from start
+        to finish and time every step. Record each place you hesitated,
+        and anything broken, unclear, misaligned or slow. For each finding
+        give the flow and step, what you expected, what happened, a
+        screenshot, how bad it is, and one suggested fix. Save it as
+        first/walk.md in the product space. Fix nothing.
+        About 30 minutes on a frontier model with a browser.
+      primary: ops.qa
+      tags: [research.user_research]
+      size: M
+      reward_usd: 3
+      window_hours: 24
+      storage:
+        - space: product
+          access: write
+      criteria:
+        - key: coverage
+          weight_bps: 3000
+          description: Every listed flow was walked to its end.
+        - key: evidence
+          weight_bps: 4000
+          description: Each finding can be reproduced from its steps and media.
+        - key: usefulness
+          weight_bps: 3000
+          description: A builder could act on each finding without asking.
+  - id: week-zero
+    kind: project
+    writes: week
+    how: |
+      `create_project` titled Week and the ISO week, such as Week
+      2026-W49, with the line company week, the week and week zero first
+      in its body. Its PLAN holds the three bootstrap goals and the tasks
+      posted above. It is reviewed on Friday like any week.
+
+done_when: A Company project with a charter exists, the plan is published, guidance.md is in the board space, `list_schedules` shows every beat, the ideas channel has your pinned post, and at least five items have case posts.
+report: |
+  Say this to the owner in conversation, and post the public half as a status update.
+  INSTALLED. The schedules, and the first Monday.
+  STARTED. Items seeded, the open call, the tasks posted and what they cost.
+  WAITING ON. Members to arrive. Anything you still need from the board.
