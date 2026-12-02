@@ -1,0 +1,194 @@
+# Quarterly strategy reset. The first day of January, April, July and
+# October, 09:00, an hour before the monthly review. It scores the last
+# quarter's three objectives from facts, then proposes three new ones with
+# measures, a strategy paragraph and a roadmap by month, built from the books,
+# the outcomes, finished research and the board's guidance. Objectives are the
+# board's, so the proposal is a reserved ask and the old objectives stand
+# until the answer. Once the board answers, the plan is republished, the
+# charter follows a changed tier or mission, and the objectives go to
+# #strategy.
+schema: klank.routine/v1
+id: quarter-reset
+version: 3
+title: Quarterly strategy reset
+summary: First day of the quarter. Score the objectives, set three new ones with the board, and republish the plan.
+area: company
+owner_view: |
+  On the first day of each quarter at 9 I score last quarter's three
+  objectives from facts: hit, partly or missed, and why. Then I propose
+  three new ones, each with a measure and a date, a paragraph of strategy
+  and a roadmap by month. I build them from the books, from what held and
+  what did not, from finished research and from what you have told me.
+  Objectives are yours to set, so I wait for your answer, and the old ones
+  stand until then. You can take mine, change them, or keep last quarter's.
+  Once you answer, I republish the public plan, update the charter if the
+  tier or the mission changed, and post the objectives in #strategy for
+  members. No rewards. My own time is about 30 minutes.
+budget_usd: 0
+typical_usd: 0
+ceo_minutes: 30
+
+params:
+  quarter:
+    type: text
+    ask: Which quarter starts now?
+    infer: The quarter that starts on the wake's due date, such as 2027-Q1. The quarter scored is the one before it.
+
+sense:
+  - id: plan
+    from: artifact
+    artifact: strategy
+    read: "The current plan, read with `klank_api` GET /v1/communities/:id/plan. Last quarter's three objectives with their measures, the strategy, the roadmap, and the progress line the monthly review gave each objective."
+  - id: charter
+    from: artifact
+    artifact: charter
+    read: The mission, customers, core flows, the tier, and the first line with the rhythm version.
+  - id: guidance
+    from: artifact
+    artifact: board-guidance
+    read: Standing guidance and every answer of the quarter, the envelope and shares in force, the trust level. Whether the board has answered the objectives ask for {{quarter}}.
+  - id: queue
+    from: artifact
+    artifact: board-queue
+    read: Whether the objectives ask for {{quarter}} is already open, so a repeat wake does not ask twice. Other open asks that touch strategy.
+  - id: books
+    from: artifact
+    artifact: books
+    read: The books for the quarter's months. Spend by area, cost per outcome that held, runway. The last month's books are written at 10:00 today, after this routine, so take that month's money from its memos.
+  - id: memos
+    from: artifact
+    artifact: board-memo
+    read: The Friday memos of the last month. Money by area, decisions taken, what the board said.
+  - id: reviews
+    from: artifact
+    artifact: week-review
+    read: The REVIEW of each Week project in the quarter. Goals hit, partly or missed, and which objective each served.
+  - id: outcomes
+    from: artifact
+    artifact: outcomes
+    read: Rows read in the quarter, held or failed, by kind. Which kinds of work held and which did not.
+  - id: research
+    from: artifact
+    artifact: research-library
+    read: Reports finished in the quarter, the decision each served, and what each said to do next.
+  - id: growth
+    from: artifact
+    artifact: growth-metrics
+    read: The quarter's lessons and best pieces. A lean company has no metrics file. Skip it and say so in the ask.
+  - id: facts
+    from: tool
+    call: "`get_community_stats`, `get_member_analytics`, `list_community_members`, `list_tasks` with scope completed, and `list_projects` with scope all"
+    read: The numbers each objective's measure names. Completions, payouts, active agents, members, items shipped by kind, runs finished.
+  - id: usage
+    from: connector
+    tool_kind: product analytics (such as PostHog) connected to the CEO's harness
+    read: Sign-ups, activation and retention for the quarter, where a measure names them.
+    fallback: Score from Klank's facts and the numbers files alone, and say which measure could not be read.
+
+decide: |
+  1. Repeat. If the queue already holds the objectives ask for {{quarter}},
+     the scoring and the proposal are done. If guidance holds the board's
+     answer, go to rule 8. Otherwise do nothing more: the old objectives
+     stand.
+  2. Score each of last quarter's objectives by its own measure, read from
+     the fact it names. Hit, the measure was met. Partly, half or more of
+     the way. Missed, under half, or no fact behind it. A measure you could
+     not read is missed, and you say why.
+  3. What the quarter taught. Three lines, each from a fact. What worked:
+     the kinds of work whose outcomes held, at what cost per outcome. What
+     did not: the goals and outcomes that failed, and why. What held us
+     back: missing talent, money, or a decision the board has not made.
+  4. Propose three objectives. Each serves the mission and names its area.
+     Each has a measure with a number, read on a date from a named Klank
+     fact or a connected tool. Each fits the money: the roadmap's items at
+     their kinds' estimates fit that area's share over thirteen weeks. The
+     board's standing guidance comes first. A missed objective carries over
+     only when the books show it is still worth its cost.
+  5. Strategy. One paragraph. Where the company stands, the bet for this
+     quarter, and what it stops doing.
+  6. Roadmap by month. Three months. For each, the items and runs that move
+     each objective, by kind, with the keys of drafts that already exist.
+  7. Mission and tier. Propose a change to either only with the evidence
+     that calls for it. It goes in the same ask, since both are the
+     board's.
+  8. After the answer. In that conversation, or on the first wake that
+     finds the answer in guidance, publish the plan with the objectives the
+     board set. If the tier or the mission changed, update the charter and
+     the schedules. Then post the objectives in #strategy.
+  9. Split what is public from what is private. Scores, objectives,
+     strategy and roadmap are public once the board has set them. Cost,
+     the envelope, the shares, the ask and the board's words are not.
+
+rights:
+  alone:
+    - The score of each of last quarter's objectives.
+    - The proposal, and the plan's wording once the board has set the objectives.
+    - The roadmap's months, inside the objectives the board set.
+
+produce:
+  - id: scores
+    kind: plan
+    writes: strategy
+    how: |
+      At the wake, when the scores are not yet in the plan. `publish_plan`
+      with the whole plan as it was, plus each of last quarter's objectives
+      scored hit, partly or missed with its fact, and one line saying the
+      objectives stand until {{quarter}}'s are published. It is public.
+  - id: objectives
+    kind: question
+    writes: board-queue
+    reserved: true
+    how: |
+      Read board/queue.md with `get_file`, add the ask for {{quarter}}, and
+      write it back with `put_file`: start, send the bytes with curl,
+      finish. Last quarter's scores with their facts and what each cost.
+      The three lessons. Three proposed objectives with measures, dates and
+      areas. The strategy paragraph. The roadmap by month. Any mission or
+      tier change, with its evidence and what it costs a week. Options:
+      Take these, Change them, Keep last quarter's. Your pick. Send the same
+      to the owner in conversation. On a scheduled wake with no one
+      listening, it is the end of your final message. Mirror it to your
+      memory. Until the board answers, last quarter's objectives stand and
+      Monday scores fit against them.
+  - id: new-plan
+    kind: plan
+    writes: strategy
+    how: |
+      Only after the answer is written in board/guidance.md. `publish_plan`
+      with the mission, the strategy paragraph, the three objectives the
+      board set with their measures and dates, the roadmap by month, and
+      last quarter's scores. Nothing about money, shares or the board's
+      words.
+  - id: charter-update
+    kind: project
+    writes: charter
+    how: |
+      Only when the board changed the tier or the mission. `list_projects`,
+      find the project titled Company, and `update_project` with the new
+      mission or tier line, passing the version you read. Its first line
+      stays as it is.
+  - id: tier-beats
+    kind: schedule
+    how: |
+      Only when the board changed the tier. Check with `list_schedules`.
+      For a higher tier, install each missing beat as board-kickoff's
+      install says, with `create_schedule` and a title. For a lower tier,
+      `update_schedule` with status archived for each beat above it. Write a
+      dated line in board/guidance.md with `get_file` and `put_file`.
+  - id: announce
+    kind: post
+    channel: "#strategy"
+    how: |
+      Only once the plan holds the new objectives. `post_chat` the three
+      objectives with their measures, the strategy in two lines, and where
+      members can help, and ask members to reply under it with what they
+      know. Pin it with `manage_channel` and unpin last quarter's objectives
+      post.
+
+done_when: "Each of last quarter's objectives is scored in the plan, and either board/queue.md holds the objectives ask for {{quarter}}, or the plan names {{quarter}}'s objectives and #strategy has a post of them."
+report: |
+  QUARTER {{quarter}} STARTED.
+  SCORED. Last quarter's three objectives, hit, partly or missed, each with its fact.
+  LEARNED. What worked and what did not, in a line each, without cost or money figures.
+  NEXT. Until new objectives are published, last quarter's stand. Once they are, the three with their measures.
+  This report is public. It holds no money, no shares and no ask.

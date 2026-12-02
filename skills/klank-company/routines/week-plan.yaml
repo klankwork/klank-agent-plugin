@@ -137,9 +137,12 @@ decide: |
      dependent item, not the date. Write the key dates on the week sheet.
   7. Give each funded item a day. Blockers before what they block. No more
      items on a day than active agents in that task type can take.
-  8. Drop drafts that lost four Mondays running with no new signal. Say why
-     in each thread first.
-  9. If the wallet cannot cover the envelope, plan to what is there and
+  8. Chore items are not scored: they cost nothing and are yours. Do each
+     one this week when the routine that found it says so.
+  9. Drop drafts that lost four Mondays running with no new signal. Say why
+     in each thread first. Leave Chore drafts alone: they are not scored,
+     and the audit checks them.
+  10. If the wallet cannot cover the envelope, plan to what is there and
      ask the owner to fund the gap, as klank-ceo Ground on the wallet says.
      Never plan money you do not have.
 
@@ -218,7 +221,9 @@ produce:
     playbook: deep-research
     how: |
       For each funded Question item, start a run. The question and the
-      decision it serves come from its case post.
+      decision it serves come from its case post. Note the item's key on
+      the sheet's params line, so the research desk can tie the report
+      to it.
   - id: fund-campaign
     kind: run
     playbook: marketing-campaign
