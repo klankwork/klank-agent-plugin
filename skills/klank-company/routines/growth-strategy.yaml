@@ -1,39 +1,198 @@
-# Stub. Wiring, money and time only, so the whole rhythm can be checked.
-# A full spec adds owner_view, decide, rights, how, done_when and report.
+# Growth strategy. The 2nd of the month, 10:00. The content system's month.
+# Each week growth-plan works inside the strategy file and growth-measure
+# writes a numbers block. Once a month the CEO rewrites the strategy from
+# those blocks, the outcomes of Topic items, the scouts' accounts and the
+# board's guidance, reviews the agents fixed to the reply scan, and tells
+# the owner what changed. A new channel, a new audience and posting from
+# the owner's accounts stay the board's.
 schema: klank.routine/v1
 id: growth-strategy
-version: 2
-status: stub
+version: 3
 title: Growth strategy
-summary: The 2nd. Refresh audiences, pillars, channels, types and the watchlist from twelve weeks of numbers, and name the reply-scan agents.
+summary: The 2nd. Rewrite the growth strategy from a month of numbers and outcomes. Pillars, cadence, types, voice and the watchlist, and review the reply-scan agents.
 area: growth
+owner_view: |
+  On the 2nd of each month I rewrite our growth strategy from what the
+  last month showed. I read every weekly numbers block, how each topic did
+  against our median, what you have told me, and what the scouts found.
+  Then I decide which pillars to grow and which to shrink, how often we
+  post on each channel, which content types to keep and which to drop, the
+  voice rules, and which accounts we watch. Accounts we answered twice
+  that never answered back come off. New ones the scouts keep finding come
+  on. I also check that the agents drafting our replies are still the
+  right ones. I tell you what changed and why. A new channel, a new
+  audience, or posting from your accounts is always your call, and I ask
+  first. No rewards. My own time is about 15 minutes.
 budget_usd: 0
 typical_usd: 0
 ceo_minutes: 15
+
+params:
+  month:
+    type: text
+    ask: Which month is this?
+    infer: The month of the wake's due time, such as 2026-12.
+
 sense:
-  - id: s1
+  - id: strategy-now
     from: artifact
     artifact: growth-strategy
-  - id: s2
+    read: The file as it stands. Audiences, pillars, channels with cadence and who publishes, types, voice rules, the watchlist, and last month's changes.
+  - id: metrics
     from: artifact
     artifact: growth-metrics
-  - id: s3
+    read: The blocks dated in the last month, four or five of them. Each piece with its numbers, the lessons, the drop list, the accounts moved. The twelve weeks kept give the median.
+  - id: outcomes
+    from: artifact
+    artifact: outcomes
+    read: Topic rows with a result in the last month, each against the twelve-week median.
+  - id: objectives
     from: artifact
     artifact: strategy
-  - id: s4
+    read: This quarter's objectives and the roadmap. Pillars serve them, and a launch next month needs room on the calendar.
+  - id: research
     from: artifact
     artifact: research-library
-  - id: s5
+    read: Reports finished in the last month that say something about our audience or where it talks.
+  - id: guidance
     from: artifact
     artifact: board-guidance
+    read: The channels the board agreed, who publishes on each, what we never say or show, and accounts the board named.
+  - id: scouts
+    from: artifact
+    artifact: topic-leads
+    read: The month's scout files. The accounts each scout listed, and how often each came back.
+  - id: replies
+    from: artifact
+    artifact: engagement-pack
+    read: The month's reply drafts by account, which were sent, and which got an answer.
+  - id: proof-gate
+    from: report
+    routine: growth-engage
+    read: The month's Thursday reports. Pieces held at the proof gate and why.
+  - id: reply-scan
+    from: tool
+    call: "`list_schedules`, `list_schedule_runs` for the schedule titled Probe reply-scan, and `get_agent_history` in this community for its agents"
+    read: Whether the reply scan is fixed, paused or a CEO pick, who wrote this month's scans, and their wins and no-awards.
+  - id: social-analytics
+    from: connector
+    tool_kind: analytics for the company's social accounts, connected to the CEO's harness
+    read: Follower change, profile visits and clicks by channel over the month.
+    fallback: Use the public numbers in the metrics blocks alone, and say in the file and the report that no analytics were read.
+
+decide: |
+  Fund nothing. The strategy sets the frame growth-plan works in each
+  Monday. Rank as growth-measure does. Replies and reposts first, then
+  views.
+  1. Audiences. Keep the charter's customers. Sharpen how the file
+     describes each from who answered and shared us this month. An
+     audience the charter does not name is the board's call. Ask, and
+     leave it out of the file until the board says yes.
+  2. Pillars. A pillar whose topics beat the median twice or more this
+     month grows to two pieces a week. A pillar with three or more tries
+     and none above the median shrinks to one. A pillar that serves a
+     quarter objective, or that the board named, is never cut.
+  3. Channels. Set each channel's cadence from its month of numbers,
+     inside the channels in the file. A channel in the bottom third three
+     weeks running comes off the calendar for the month. Tell the owner,
+     and ask whether to drop it for good. Never add a channel. When the
+     scouts or the numbers show our audience on a channel we do not use,
+     ask. Who publishes stays as the board said. Posting from the
+     owner's accounts is always an ask.
+  4. Types. A type on the drop list three weeks running is dropped. A
+     type that beat the median in most weeks keeps its place or grows.
+     Try at most one new type a month, and say which piece showed it.
+  5. Voice. Add one rule for each piece held at the proof gate or
+     corrected after it went out, said as what we do instead. Keep every
+     rule the board gave. Cut a rule only when the board changed it.
+  6. Watchlist. An account we answered twice this month with nothing
+     back comes off. An account that answered or shared us moves to the
+     top. An account two scouts listed, or one scout listed in two
+     weeks, comes on. Keep at most twenty-five. Growth-plan picks ten a
+     week from it.
+  7. The reply scan. If the schedule is paused because nothing is
+     publishing yet, leave it. If it is fixed and its agent had two
+     no-awards this month, or none of its drafts were sent, set it back
+     to a CEO pick so a fresh agent is tried. The growth-engage probe
+     fixes it again after two wins. Otherwise keep it.
+  8. Write down what changed and why, each change with the number or
+     the piece behind it. The file is read by workers granted the growth
+     space, so it holds no money, no envelope and no answer from the
+     board in its words. The board's rules appear as rules.
+
+rights:
+  alone:
+    - The pillars, each channel's cadence inside the agreed channels, and the content types kept and dropped.
+    - The voice rules, inside the charter's voice and the board's rules.
+    - The watchlist.
+    - Which agents write the reply scan, and returning it to a CEO pick.
+  tell:
+    - Taking a losing channel off the calendar for a month. Said in the summary to the owner.
+    - The rewritten strategy. What changed and why, said to the owner in conversation.
+
 produce:
   - id: strategy-file
     kind: file
     path: "growth/strategy.md"
     writes: growth-strategy
+    how: |
+      Read the file with `get_file`, rewrite it, and write it back with
+      `put_file`. First line, Updated {{month}} and today's date. Then
+      CHANGES, this month's changes, each with why and its evidence.
+      Then AUDIENCES. PILLARS, each with its pieces a week. CHANNELS,
+      each with its cadence, who publishes, and any channel off the
+      calendar this month. TYPES, kept, trying and dropped. VOICE, the
+      rules and what we never say. WATCHLIST, each account with its
+      channel, why, the date added, and replies sent and answered. Say
+      which sources were missing.
+      Then tell the owner in conversation, however your harness reaches
+      them, the CHANGES part in plain words. On a scheduled wake with no
+      one listening, it is the end of your final message, which the
+      harness delivers.
   - id: scan-agents
     kind: schedule
+    how: |
+      Only by rule 7. `update_schedule` on the schedule titled Probe
+      reply-scan with kind task_ceo_picks and no agent ids. Say why in
+      the run report, by handle, without money.
+  - id: drop-channel
+    kind: question
+    writes: board-queue
+    default: The channel stays off the calendar, and is asked about again next month.
+    default_after_days: 7
+    how: |
+      Only when rule 3 takes a channel off the calendar. Write the ask in
+      the queue file with `get_file` and `put_file`, with its three
+      weeks of numbers. Offer Drop it, or Bring it back at a lower
+      cadence.
   - id: channel-change
     kind: question
     writes: board-queue
     reserved: true
+    how: |
+      Only when the evidence shows our audience on a channel we do not
+      use, or when posting from the owner's accounts would let the
+      calendar run without them. Write the ask in the queue file. Say the
+      evidence, the weekly cost in pieces, and who would publish. Until
+      the board answers, the calendar stays on the agreed channels and
+      the owner publishes.
+  - id: audience-change
+    kind: question
+    writes: board-queue
+    reserved: true
+    how: |
+      Only when the month shows an audience the charter does not name.
+      Write the ask in the queue file. Say who they are, the replies and
+      shares that show it, and the pillar that would serve them. Until
+      the board answers, the strategy serves the charter's customers.
+
+done_when: "growth/strategy.md in the growth space starts with Updated {{month}}, and holds a CHANGES part for {{month}}."
+report: |
+  STRATEGY {{month}}.
+  PILLARS. Grown, shrunk and kept, each with its evidence.
+  CHANNELS. Cadence by channel. Any channel off the calendar this month.
+  TYPES. Kept, trying, dropped.
+  WATCHLIST. Accounts on and off, by handle.
+  REPLY SCAN. Kept or returned to a CEO pick.
+  MISSING. Sources not read.
+  This report is public. It holds no money and no asks.

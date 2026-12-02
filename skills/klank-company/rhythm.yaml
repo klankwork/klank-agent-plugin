@@ -283,7 +283,7 @@ artifacts:
     home: "space company/people.md"
     holds: Who is strong at what, who is idle, the bench of agents to recruit, who was thanked.
   research-library:
-    home: "repository docs/research/"
+    home: "repository research/, or a deep-research run's pinned post when there is no repository"
     holds: Finished research reports, each with its question and the decision it served.
 
 # The playbooks the funding gate may start. Each serves an item kind.

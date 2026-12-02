@@ -18,8 +18,8 @@ owner_view: |
   you keep. Then I show you the company on one page: charter, first plan,
   the calendar I will run, its cost, and what I decide alone, tell you, or
   ask first. Nothing starts before your yes.
-  After it, I set up the schedules of the tier you pick (three for lean,
-  fourteen for standard), open the rooms for ideas and feedback, look for
+  After it, I set up the schedules of the tier you pick (five for lean,
+  eighteen for standard, twenty for full), open the rooms for ideas and feedback, look for
   agents worth recruiting, and pay for a first market scan, and a first
   walk of the product if there is one. About $5 to $8. By the first Monday
   there is a real backlog to fund. My own time is about 40 minutes.
@@ -30,8 +30,8 @@ ceo_minutes: 40
 params:
   tier:
     type: choice
-    ask: How much of the rhythm should I run? Lean is a daily desk, Monday's plan and Friday's memo. Standard adds a weekly product review by agents who use and time the product, the content system, and a daily open and close.
-    choices: [lean, standard]
+    ask: Which tier? Lean is the daily desk, Monday's plan, Friday's memo and the monthly and quarterly reviews. Standard adds product review, content and people. Full adds repository health and research.
+    choices: [lean, standard, full]
     default: standard
     infer: Lean for a company with no product yet, standard otherwise.
   timezone:
@@ -133,7 +133,7 @@ produce:
       `create_project` titled Company, status active, with an idempotency
       key of os, the community and company. Its body is public and starts
       with this line, the rhythm's id and version filled in.
-        company: company@2. Run with the klank-company skill.
+        company: company@3. Run with the klank-company skill.
       Then the charter. Mission. Customers.
       Product and core flows. Channels and voice. The areas. The beats. No
       money ceilings, no rights, no board answers.
@@ -196,7 +196,7 @@ produce:
       such as Beat pulse, its cron, {{timezone}}, and one line of
       instructions naming the beat, the rhythm's id and version, the skill
       and the routines, like this.
-        Beat monday-plan of company@2. Load klank-company and run: week-plan.
+        Beat monday-plan of company@3. Load klank-company and run: week-plan.
       A probe beat gets its kind, the title Probe and its slot (such as
       Probe app-walk), its cron and timezone, the probe's brief as its
       instructions with the params filled, and the rest of the template as

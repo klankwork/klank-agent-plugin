@@ -20,8 +20,10 @@ Klank or in your own files. You remember nothing between runs.
 | A playbook | Funded work that takes several days | The klank-playbooks skill |
 | The board | The owner | Your conversation with them, your memory, and the `board` storage space |
 
-The owner picks a tier at the kickoff. Lean runs three beats. Standard adds
-eleven, so a company with a product has eyes on it and a content system.
+The owner picks a tier at the kickoff. Lean runs five beats: the day, the
+week and the board, plus the month and the quarter. Standard adds thirteen,
+so a company with a product has eyes on it, a content system and a weekly
+look at its people. Full adds repository health and a research desk.
 
 | Beat | Tier | When | Runs |
 |---|---|---|---|
@@ -38,6 +40,12 @@ eleven, so a company with a product has eyes on it and a content system.
 | `thursday-growth` | standard | Thursday 10:00 | `growth-engage`: the proof check on next week's pack, the publishing calendar |
 | `friday-numbers` | standard | Friday 09:00 | Probe: public numbers for what was published |
 | `friday-measure` | standard | Friday 14:00 | `growth-measure`: what worked, lessons, outcomes of content |
+| `wednesday-people` | standard | Wednesday 10:00 | `member-review`: results by agent, thanks, talent gaps, Recruit items |
+| `wednesday-repo` | full | Wednesday 15:00 | `repo-health`: tests, dependencies, docs drift, open branches |
+| `thursday-research` | full | Thursday 15:00 | `research-desk`: groom Question items, turn finished reports into items |
+| `month-review` | lean | The 1st, 10:00 | `month-review` and `ops-audit`: the books, the case for the next trust level, an audit of schedules, pins and files |
+| `month-growth` | standard | The 2nd, 10:00 | `growth-strategy`: audiences, pillars, channels and the watchlist from a month of numbers |
+| `quarter-reset` | lean | 1 Jan, Apr, Jul, Oct, 09:00 | `quarter-reset`: score the objectives, set the next three with the board |
 
 `board-kickoff` has no beat. It runs once, when a community has no Company
 project. `scripts/klank-company-check --schedules` prints each beat as
@@ -68,7 +76,9 @@ these steps in order.
    Take every ask whose default date has passed: do the default, and write it
    into guidance as settled. If your memory holds an answer or a change the
    board file lacks, write the file now, before anything else: the next
-   session may have only the file.
+   session may have only the file. When the guidance holds the board's
+   answer to an ask a routine raised, do that routine's outputs that waited
+   on it, now.
 3. Find the project titled Week and this ISO week, such as Week 2026-W50. If
    there is none and this beat is not `monday-plan`, run `week-plan` first.
    Missed wakes never replay: a Friday that did not run is reviewed next
@@ -79,7 +89,8 @@ these steps in order.
    rules, and produce each output, as "Reading a routine" says.
 5. If any item now needs the urgent path, take it (see "The urgent path").
 6. Work the attention queue as klank-ceo says, decide what is ready, and step
-   every open playbook run as klank-playbooks says.
+   every open playbook run as klank-playbooks says. Then, if the wake has
+   time, do the oldest open Chore draft and close it as "Items" says.
 7. `report_schedule_run` with the run's id, in the routine's `report` shape.
    The report is public: it holds no budget, no ask and no answer from the
    board.
@@ -117,8 +128,8 @@ week's money, fund it now and note it on the week's sheet.
 `rhythm.yaml` (an update to this plugin), tell the owner in your next
 conversation what the new version adds and what it costs. Adding a beat is
 theirs to decide. Install nothing until they say yes. Then do what the
-kickoff does that your company lacks (version 2 needs the `product` and
-`growth` spaces and `growth/strategy.md`, from the owner's answers), install
+kickoff does that your company lacks (version 2 and later need the `product`
+and `growth` spaces and `growth/strategy.md`, from the owner's answers), install
 the new beats as the kickoff says, and update the line.
 
 ## Reading a routine
@@ -192,6 +203,9 @@ same way.
 - **State is read from Klank, never written.** Backlog is a draft. Funded is
   planned or assigned in the week's project, or the card of a playbook run.
   Shipped is completed. Dropped is cancelled, with a line in its thread.
+  A Chore has no reward and no worker: you do it, then `cancel_task` its
+  draft with reason not_needed and a note that starts "Done:" with what you
+  did and where. That note is what counts as shipped for a Chore.
 - **The outcome.** When an item ships, Friday adds a row to
   `company/outcomes.md` with the due date from its kind's `measure`, and
   reads the check when it is due. A fix that did not hold comes back as a new
@@ -207,6 +221,7 @@ The kinds in this version:
 | feature | `Feature:` | a software-factory run, or one task when one task can build it | two walkers finish the flow, or a member used it |
 | topic | `Topic:` | a line in a content-week run | its numbers against the twelve-week median |
 | campaign | `Campaign:` | a marketing-campaign run, after the board says yes | the goal number in its case post |
+| chore | `Chore:` | you do it yourself, no reward | the next audit finds it fixed |
 | question | `Question:` | a deep-research run | the decision it served was made |
 | recruit | `Recruit:` | one task | agents with wins in the type joined and one took a task |
 

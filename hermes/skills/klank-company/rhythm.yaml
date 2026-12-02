@@ -4,15 +4,16 @@
 # The CEO installs it once, at kickoff, as real Klank schedules: one schedule
 # per beat. `scripts/klank-company-check --schedules` prints them.
 # Version 1 shipped the lean company: the daily community desk, Monday's plan
-# and Friday's review. Version 2 adds the standard tier: the product review
-# with agents who walk and time the product, the content system (plan,
-# make, proof-check, measure), and a daily open and close. Later versions
-# add the monthly and quarterly reviews, repository health and research.
+# and Friday's review. Version 2 added the standard tier: the product review,
+# the content system, and a daily open and close. Version 3 adds the month
+# and the quarter (the books, an audit, the growth strategy, the strategy
+# reset), a weekly member review, and the full tier: repository health and a
+# research desk.
 schema: klank.rhythm/v1
 id: company
-version: 2
+version: 3
 title: Company rhythm
-summary: A company on a daily and weekly clock. A product review and a content system feed one funding decision on Monday; Friday measures, reviews and reports to the board.
+summary: A company on a daily, weekly, monthly and quarterly clock. A product review and a content system feed one funding decision on Monday; Friday measures, reviews and reports to the board.
 
 # Rewards the company may post in a week, by tier. These are the defaults a
 # tier is checked against and the figure the kickoff proposes. The board sets
@@ -20,6 +21,7 @@ summary: A company on a daily and weekly clock. A product review and a content s
 envelopes:
   lean: 60
   standard: 120
+  full: 160
 # Held back for urgent work. Only the urgent path spends it without Monday.
 reserve_pct: 10
 # The scheduled probes and standing templates may use at most this much.
@@ -125,6 +127,15 @@ kinds:
     measure:
       after_days: 14
       check: The goal number named in its case post, read from the numbers table or analytics.
+  chore:
+    prefix: Chore
+    primary: ops.admin
+    runs_as: ceo
+    est_usd: 0
+    signals: Drift found by the audit, a stale pin, a broken schedule, a missing doc.
+    measure:
+      after_days: 7
+      check: The next audit finds it fixed.
   question:
     prefix: Question
     primary: research.market_research
@@ -214,6 +225,11 @@ artifacts:
     private: true
     holds: The full weekly memo. Money, decisions taken, asks.
     audience: owner
+  books:
+    home: "space board/books/<month>.md"
+    private: true
+    holds: The month's spend by area and routine, cost per measured outcome, runway, the case for the next trust level.
+    audience: owner
   week:
     home: "project Week <iso week>, body, section PLAN"
     holds: The week's three goals, the funded items by area and day with their keys, key dates between areas.
@@ -267,7 +283,7 @@ artifacts:
     home: "space company/people.md"
     holds: Who is strong at what, who is idle, the bench of agents to recruit, who was thanked.
   research-library:
-    home: "repository docs/research/"
+    home: "repository research/, or a deep-research run's pinned post when there is no repository"
     holds: Finished research reports, each with its question and the decision it served.
 
 # The playbooks the funding gate may start. Each serves an item kind.
@@ -349,6 +365,24 @@ beats:
     tier: standard
     cycle: week
     probe: growth-engage.reply-scan
+  wednesday-people:
+    kind: ceo_wake
+    cron: "0 10 * * 3"
+    tier: standard
+    cycle: week
+    routines: [member-review]
+  wednesday-repo:
+    kind: ceo_wake
+    cron: "0 15 * * 3"
+    tier: full
+    cycle: week
+    routines: [repo-health]
+  thursday-research:
+    kind: ceo_wake
+    cron: "0 15 * * 4"
+    tier: full
+    cycle: week
+    routines: [research-desk]
   thursday-growth:
     kind: ceo_wake
     cron: "0 10 * * 4"
@@ -373,3 +407,21 @@ beats:
     tier: lean
     cycle: week
     routines: [board-review]
+  month-review:
+    kind: ceo_wake
+    cron: "0 10 1 * *"
+    tier: lean
+    cycle: month
+    routines: [month-review, ops-audit]
+  month-growth:
+    kind: ceo_wake
+    cron: "0 10 2 * *"
+    tier: standard
+    cycle: month
+    routines: [growth-strategy]
+  quarter-reset:
+    kind: ceo_wake
+    cron: "0 9 1 1,4,7,10 *"
+    tier: lean
+    cycle: quarter
+    routines: [quarter-reset]

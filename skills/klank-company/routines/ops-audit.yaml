@@ -1,29 +1,262 @@
-# Stub. Wiring, money and time only, so the whole rhythm can be checked.
-# A full spec adds owner_view, decide, rights, how, done_when and report.
+# Operations audit. The 1st, on the monthly review's wake, after it. It looks
+# for drift between what the company runs and what the board approved: the
+# schedules against the rhythm's beats for the tier and the charter's version,
+# schedules paused by failure, stale pins, missing or empty company files,
+# answers missing from the board's guidance, and storage grants no routine
+# gives. What the CEO may fix alone is fixed at once. Anything else becomes a
+# Chore item the CEO does itself. It funds nothing.
 schema: klank.routine/v1
 id: ops-audit
-version: 2
-status: stub
+version: 3
 title: Operations audit
-summary: The 1st. Check schedules against the rhythm, storage, the payout limit, stuck payments, stale projects and pins, and fix what drifted.
+summary: The 1st. Check schedules against the rhythm, pins, the company's files and storage grants. Fix what is yours at once; the rest become Chore items.
 area: operations
+owner_view: |
+  On the 1st, right after the books, I check that the company still runs
+  the way you approved it. Every schedule should match the calendar of
+  your tier and version, and none should sit paused after failures. Each
+  channel keeps at most three pins, all current. The board and company
+  files must exist and hold what they should, and the board file must have
+  every answer you gave me this month. No task may reach a storage space
+  its routine does not grant, and none ever reaches the board space. What I
+  may fix alone, I fix at once. The rest becomes a Chore item that I do
+  myself, with no reward. If a newer version of the rhythm has shipped, I
+  tell you what it adds and wait for your yes. My own time is about 15
+  minutes.
 budget_usd: 0
 typical_usd: 0
-ceo_minutes: 10
+ceo_minutes: 15
+
 sense:
-  - id: s1
+  - id: charter
     from: artifact
     artifact: charter
-  - id: s2
+    read: The first line, which names the rhythm version the company runs, such as company@2. The tier. The channels.
+  - id: guidance
     from: artifact
     artifact: board-guidance
-  - id: s3
+    read: The time zone. Beats the board added, retired or paused, and beats a default paused. Every answer the board gave this month, with its date.
+  - id: queue
+    from: artifact
+    artifact: board-queue
+    read: Asks still open, and any the board has answered that are still listed. Whether the upgrade ask is already there.
+  - id: memos
+    from: artifact
+    artifact: board-memo
+    read: This month's Friday memos, for every ask raised this month.
+  - id: rhythm
     from: tool
-    call: "`list_schedules`, `list_projects`, `get_file` and `get_community`"
+    call: "rhythm.yaml and the routine files beside the klank-company skill, or scripts/klank-company-check --schedules"
+    read: The rhythm's version. Each beat's kind, cron, tier and routines or probe, as the schedule should hold it. The storage grants of every routine's and playbook's task templates.
+  - id: schedules
+    from: tool
+    call: "`list_schedules`, and `list_schedule_runs` for any schedule with a failed or expired run"
+    read: Each schedule's title, kind, cron, time zone, instructions, template, status and paused_reason, and its runs this month.
+  - id: pins
+    from: tool
+    call: "`read_chat` with the community alone for the channels, then each channel's latest page"
+    read: Each channel's pinned posts in meta.pinned, newest first, and what each one is about.
+  - id: storage
+    from: tool
+    call: "`get_file` with neither space nor path for the spaces and storage used, then with each space for its files"
+    read: The spaces that exist, the bytes used against the free 10 GB, and the files in board, company, product and growth.
+  - id: grants
+    from: tool
+    call: "`list_tasks` with scope open, and `get_task` on each that is planned or assigned"
+    read: Each open task's storage grants, and whether anyone is assigned. Open Chore drafts.
+  - id: projects
+    from: tool
+    call: "`list_projects` with scope open"
+    read: Week projects whose week has ended and that are still open. Run projects with no task change in fourteen days.
+  - id: wallet
+    from: tool
+    call: "`klank_api` GET /v1/communities/:id/treasury"
+    read: Pending payments, and how long each has waited.
+
+decide: |
+  A finding is fixed at once when it is yours alone and fits this wake.
+  Otherwise it becomes a Chore item. A finding about the board space is
+  always fixed at once and never a Chore item, since an item is public.
+  1. Last month's chores. For each open Chore draft, check the thing it
+     names. Fixed, reply in its thread and close it. Not fixed, do it now
+     if you can. If not, it stays open and its case post gets this month's
+     date as a new signal.
+  2. The expected schedules. Every beat whose tier is the charter's tier or
+     below it (lean, then standard, then full, then swarm). When the
+     charter's version is older than the rhythm file's, the file describes
+     a version the company does not run yet. Then check only rule 4 and
+     that every Beat schedule names the charter's version, change nothing
+     else, and raise the upgrade ask. Each beat is one schedule. A wake
+     beat is titled Beat and its id, kind ceo_wake, with instructions that
+     name the beat, company and the charter's version, the skill and its
+     routines, such as Beat monday-plan of company@2. Load klank-company
+     and run: week-plan. A probe beat is titled Probe and its slot, with
+     the routine's template. Both run on the beat's cron in the guidance's
+     time zone. A probe may have moved from CEO picks to fixed as its
+     on_pick says. Leave alone every schedule not titled Beat or Probe.
+  3. Compare. A wrong cron, time zone, instructions or template is fixed in
+     place. A missing beat is installed as board-kickoff's install says. A
+     second schedule for one beat is archived, keeping the older. A Beat or
+     Probe schedule the rhythm does not list is archived when guidance says
+     the board retired it or changed tier. Otherwise it stays, and a Chore
+     item asks where it came from.
+  4. Paused. Paused with a paused_reason starting auto means it failed
+     three times. Read the failed runs' summaries, fix the cause, and set
+     it active. A cause you cannot fix now, such as a removed repository,
+     is a Chore item. A spend wallet too short to run is klank-ceo Ground on
+     the wallet. Paused on purpose is fine: the reply scan and the numbers
+     before the first pack, and any beat guidance says the board or a
+     default paused. Any other pause may be the owner's own, from the
+     webapp. Leave it paused and tell the owner.
+  5. Pins. At most three in a channel, none in #tasks, and each one
+     current. Keep the ideas and feedback room posts the kickoff pinned. In
+     #general keep only the newest Today. In #engineering keep only this
+     week's product health. In #strategy keep only the current quarter's
+     objectives post. A pin about a week, a run or an event that has ended,
+     or a task now closed, is stale: unpin it. A missing room post in
+     #ideas or #feedback is posted and pinned again.
+  6. Files. The board space holds guidance.md with the envelope, shares,
+     trust level, rights and time zone, queue.md with at least its
+     heading, a memo for each Friday review that ran this month, and the
+     books for each month the monthly review closed. The company space
+     holds people.md and outcomes.md. A standard company's growth space
+     holds strategy.md, and metrics.md once a measure ran. A product space
+     holds timings/targets.md once a timing ran. Present means `get_file`
+     lists it. Not empty means it holds more than its heading, which you
+     read through its download link. A board file missing or short is
+     written again now from your memory and the memos. Any other file
+     missing or empty is a Chore item that names the routine that writes
+     it.
+  7. Guidance holds every answer. Each ask raised in this month's memos or
+     the queue is still open in the queue, or guidance has a dated line
+     with the board's answer or the default taken. Each answer in your
+     memory is in the file. Write what is missing now. Take answered asks
+     out of the queue.
+  8. Grants. Every space a template grants exists. Create a missing one
+     with `manage_space`, as the kickoff did. Each open task and each
+     schedule template may grant only the spaces its routine's or
+     playbook's template grants, with no wider access. The board space is
+     never granted. Remove it from any task or template at once and tell
+     the owner the same hour. Narrow any other extra grant. If Klank shows
+     no grants on a task, check the templates alone and say so in the
+     report. A space no template names is left as it is: deleting one
+     cannot be undone.
+  9. Storage use over 8 GB, near the free 10 GB, is told to the owner,
+     since storage past it is charged to the spend wallet.
+  10. Projects. A Week project whose week ended more than two weeks ago and
+      is still open was never reviewed, since missed wakes never replay.
+      Complete it with one line saying so. A run project with no task
+      change in fourteen days is a Chore item to step it or close it, as
+      klank-playbooks says.
+  11. A payment pending more than two days is Klank's to clear. Tell Klank
+      with the task keys, and make a Chore item to check it next month.
+  12. Fund nothing. A Chore item has no reward and is never planned. You
+      do it yourself on a later wake with time to spare, oldest first, and
+      the next audit checks it.
+
+rights:
+  alone:
+    - Fixing a schedule, installing a missing beat of the board's tier and version, archiving a duplicate, and resuming one that failed once its cause is fixed.
+    - Unpinning stale pins, and posting and pinning the room posts again.
+    - Writing the board files again from memory and the memos.
+    - Creating a space a template grants, and narrowing a grant no template gives.
+    - Completing an old Week project, and making and closing Chore items.
+  tell:
+    - Removing a board space grant from a task or template. Tell the owner the same hour.
+    - A schedule paused for no reason guidance gives, left paused.
+    - Storage near the free 10 GB.
+
 produce:
+  - id: closed-chores
+    kind: decide
+    how: |
+      For each Chore draft rule 1 finds fixed, `post_chat` passing the task
+      with one line saying what was checked and when, then `cancel_task`
+      with reason not_needed and the same line as its note.
   - id: fixes
     kind: schedule
+    how: |
+      `update_schedule` to fix a cron, time zone, instructions or template,
+      or to set status active once a failure's cause is fixed, or archived
+      for a duplicate or a beat the board retired. `create_schedule` for a
+      missing beat, as board-kickoff's install says, with a title. Give
+      each call its own idempotency key: os, the community slug, today's
+      date, ops-audit, fixes, the beat and a count, joined by colons.
+  - id: pin-fixes
+    kind: post
+    channel: "#ideas, #feedback, #general, #engineering and #strategy"
+    how: |
+      `manage_channel` with the channel and unpin for each stale pin. For a
+      missing room post, `post_chat` it again as board-kickoff's ideas-pin
+      or feedback-pin says, then `manage_channel` with pin. Unpin first
+      when the channel already holds three.
+  - id: guidance-fix
+    kind: file
+    path: board/guidance.md
+    writes: board-guidance
+    how: |
+      Only when rule 6 or 7 found it missing, short, or behind your
+      memory. Read it with `get_file`, add each missing dated answer and
+      each default taken, and write it back with `put_file`: start, send
+      the bytes with curl, finish. Mirror it to your memory.
+  - id: queue-fix
+    kind: file
+    path: board/queue.md
+    writes: board-queue
+    how: |
+      Read it with `get_file`. Take out the asks guidance now settles, and
+      write it back with `put_file`. A file cannot be empty, so keep its
+      heading.
+  - id: grant-fixes
+    kind: decide
+    how: |
+      For a task nobody is assigned, `update_task` with the storage list
+      its template gives. For an assigned task, `revise_task` with that
+      list and a reason. For a schedule, `update_schedule` with the
+      template's storage. A missing space is created first with
+      `manage_space`. Tell the owner in conversation the same hour when the
+      board space was granted.
+  - id: old-weeks
+    kind: project
+    writes: week-review
+    how: |
+      For each Week project rule 10 finds, `update_project` passing the
+      version you read. Add REVIEW with one line, Not reviewed, the Friday
+      review did not run. Set its status to completed.
   - id: chore-items
     kind: draft
     item: chore
     writes: backlog
+    how: |
+      Read the open Chore drafts first. A finding one already covers is a
+      new signal on its case post with `edit_chat`, not a second draft.
+      Otherwise `create_task` titled Chore, a colon and the fix, with the
+      kind's primary subtype, no reward and no repository, and an
+      idempotency key of os, the community slug, today's date, ops-audit,
+      chore and a count, joined by colons. Open its thread with the case
+      post, `post_chat` passing the task. Why in one line. The finding as
+      its signal, with the schedule, channel, file or task it names. The
+      measure, the next audit finds it fixed. Proposed by the audit. It is
+      public, so it names no board file, answer or ask. For a payment
+      pending over two days, also `send_feedback` to Klank with the task
+      keys.
+  - id: upgrade
+    kind: question
+    writes: board-queue
+    reserved: true
+    how: |
+      Only when the rhythm file's version is newer than the charter's first
+      line and the queue has no upgrade ask. Add it to board/queue.md with
+      `get_file` and `put_file`. What the new version adds, its beats for
+      the company's tier, what they cost a week in rewards and in your own
+      time, and what the kickoff would set up. Options: Upgrade, Not now.
+      Your pick. Tell the owner in your next conversation. Install nothing
+      until they say yes, then follow klank-company "A newer rhythm".
+
+done_when: "`list_schedules` shows one schedule per beat of the charter's tier, each with the rhythm's cron and the charter's version and none paused by failure, no channel holds a stale pin, board/guidance.md holds every answer given this month, and each other finding has a Chore item."
+report: |
+  AUDIT. Schedules checked, and each one fixed, installed, resumed or archived, by beat.
+  PINS. Pins taken down and posted again, by channel.
+  FILES. Company files missing or empty, and the Chore item for each.
+  CHORES. New Chore items by key, and last month's closed.
+  This report is public. It names no board file, answer or ask.

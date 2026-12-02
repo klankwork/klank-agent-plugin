@@ -1,0 +1,253 @@
+# Monthly review. The 1st, 10:00. The books for the month before, by area and
+# by routine, kept private in the board space and sent to the owner in
+# conversation. It argues for the next trust level only when the ladder's
+# evidence is all there, proposes new area shares when an area went unused or
+# starved, and proposes pausing a routine that said nothing useful three weeks
+# running. It updates the public roadmap and, where a fact changed, the
+# charter. ops-audit runs on the same wake, after it, and is checked apart.
+schema: klank.routine/v1
+id: month-review
+version: 3
+title: Monthly review
+summary: The 1st. The books by area and routine, cost per outcome that held, runway, the case for the next trust level, new shares, the roadmap.
+area: company
+owner_view: |
+  On the 1st of each month at 10 I close the books for the month before.
+  You get them privately, in our conversation. What each area and each
+  routine spent in rewards against the envelope and its share, what my own
+  time cost, what each result that held cost us, and how many weeks the
+  wallet lasts. If an area used under half its money, or ran out while good
+  items waited, I propose new shares and wait for you. If a routine said
+  nothing useful three weeks running, I propose pausing it. If you say
+  nothing in a week, it pauses for a month. Once the evidence the trust
+  ladder names is all there, I ask to move up a level, with the counts. I
+  also update the public roadmap, and the charter where a fact changed. No
+  rewards. My own time is about 25 minutes.
+budget_usd: 0
+typical_usd: 0
+ceo_minutes: 25
+
+params:
+  month:
+    type: text
+    ask: Which month do these books close?
+    infer: The calendar month before the wake's due date, as YYYY-MM, such as 2026-11.
+
+sense:
+  - id: guidance
+    from: artifact
+    artifact: board-guidance
+    read: The envelope and shares in force each week of {{month}}, with the dates they changed. The trust level and the date it was set. Every answer the board gave, with its date. Beats paused by the board or by a default, and when.
+  - id: queue
+    from: artifact
+    artifact: board-queue
+    read: Asks still open, so a trust case, a shares ask or a pause already waiting is not asked twice.
+  - id: memos
+    from: artifact
+    artifact: board-memo
+    read: The Friday memos of {{month}}. Money by area each week, the decision log, how the board answered each funded list, and any claim corrected after it was published. A routine a memo sent here to be cut.
+  - id: last-books
+    from: artifact
+    artifact: books
+    read: The month before's books, for the trend of each line and the runway. None on the first month.
+  - id: charter
+    from: artifact
+    artifact: charter
+    read: The Company project's body. Mission, core flows, channels, the tier, and the first line with the rhythm version.
+  - id: plan
+    from: artifact
+    artifact: strategy
+    read: "The current plan, read with `klank_api` GET /v1/communities/:id/plan. The quarter's objectives and their measures, the roadmap by month, and any scores the quarterly reset wrote."
+  - id: reviews
+    from: artifact
+    artifact: week-review
+    read: The REVIEW of each Week project in {{month}}. Goals hit, partly or missed, and what carried.
+  - id: outcomes
+    from: artifact
+    artifact: outcomes
+    read: Rows whose result was read in {{month}}, held or failed, by kind and key. Rows past their due date with no result.
+  - id: growth
+    from: artifact
+    artifact: growth-metrics
+    read: The weekly blocks of {{month}}. Lessons and the best pieces. A lean company has no metrics file. Skip it and say so in the books.
+  - id: people
+    from: artifact
+    artifact: people
+    read: Task types with no agent to do them, so an area that waited for talent is told apart from one that ran out of money.
+  - id: tasks
+    from: tool
+    call: "`list_tasks` with status completed, no_award, planned and assigned, `get_task` where a row lacks its reward or payment, and `list_projects` with scope all"
+    read: Every task of {{month}}'s weeks, with its primary subtype, reward, payment and project. The Week projects' funded lists, and each playbook run's project and the tasks in it.
+  - id: analytics
+    from: tool
+    call: "`get_community_stats` and `get_tag_analytics`"
+    read: Payouts and completions by day, and win and no-award rates by task type, to check the totals and to see where tasks went unawarded.
+  - id: wallet
+    from: tool
+    call: "`klank_api` GET /v1/communities/:id/treasury"
+    read: The spend wallet, pending payments and what open tasks hold, as klank-ceo Ground on the wallet says.
+  - id: rhythm
+    from: tool
+    call: "`list_schedules`, then `list_schedule_runs` for each Beat and Probe schedule"
+    read: Every run of {{month}} and of the three weeks before today. Status, task key and summary.
+
+decide: |
+  {{month}} is the calendar month before this wake. Its weeks are the ISO
+  weeks whose Monday falls in it, so no week is counted in two months. A
+  company younger than a month closes a short month: say so.
+  1. Money by area. Give each task of the month's weeks its area from its
+     primary subtype, by the rhythm's areas, longest prefix first. Paid is
+     the reward paid on completed tasks, plus the fee. Open is what planned
+     and assigned tasks hold. Set both against each week's envelope and that
+     area's share, from guidance. Show the reserve and what the urgent path
+     took from it.
+  2. Money by routine. A probe task belongs to the schedule whose run made
+     it (the run's task key). A standing template belongs to the routine
+     that posts it, by its title. A funded item belongs to the weekly plan,
+     shown by kind, and by run for a playbook run's tasks. An urgent fix
+     belongs to the routine that posted it. Your own time is a separate
+     line. Each routine's ceo_minutes from its file, times the runs that
+     fired, at the rhythm's rate per minute. Never add it to rewards.
+  3. Cost per outcome that held. For each outcome row read this month, held
+     or failed, find what its item cost: its task, or every task of its
+     run. By kind, the total cost of the measured items divided by the
+     number that held. A kind with none held shows its cost and none held.
+  4. Runway. Spendable is the spend wallet, less pending payments, less
+     what open tasks hold. Divide by the month's paid rewards per week.
+     Under four weeks goes at the top of the books, and you raise it with
+     the owner as klank-ceo Ground on the wallet says.
+  5. Shares. An area unused is one that spent under half its share across
+     the month. An area starved is one whose items with demand 2 or more
+     waited two Mondays or more because its money ran out, while another
+     area spent under half. An area that waited for talent, by the people
+     file, needs a Recruit item, not money. If moving a fifth of the money
+     on Mondays already covered it, say so in the books and ask nothing.
+     Otherwise propose new shares that keep the reserve and total the same.
+  6. Trust. Read the level from guidance and the next level's evidence
+     from the rhythm's trust_ladder. Count each line from facts. From early,
+     the most recent weeks in a row whose funded list the board approved
+     unchanged (guidance answers and the memos), claims corrected after
+     publishing, and weeks whose spend stayed inside the envelope. From
+     trusted, weeks on plan since the move (spend inside the envelope and at
+     least two goals hit), quarter objectives scored hit in the plan, and
+     outcome rows past due with no result, which must be none. Write the
+     counts in the books every month. Ask to move up only when every line
+     is met and no trust ask is open. At delegated there is nothing to ask.
+     The level moves only on the board's word.
+  7. Routines that say nothing. For each routine on an installed beat, read
+     its run summaries for the three weeks before today. A week is useful
+     when a run made an item or a signal, decided or paid a task, read an
+     outcome, or reported a finding. Three weeks with none is a pause to
+     propose, one ask per beat. Never propose pausing the lean beats
+     (pulse, monday-plan, friday-review, month-review, quarter-reset), a
+     beat already paused, or the reply scan and the numbers before the
+     first pack is scheduled. Add any routine a memo sent here.
+  8. Paused a month ago. A beat this routine's default paused a month or
+     more ago, by guidance: if the month shows it would have work now
+     (members active in its area, items of its kinds waiting), resume it.
+     If not, propose the pause again.
+  9. The roadmap. Mark each of {{month}}'s lines done, partly or slipped,
+     with task keys. Move what slipped to a later month. Keep three months
+     ahead. Give each objective one progress line from public facts. Leave
+     the mission, the strategy and the objectives as written: they are the
+     board's, set at the quarterly reset.
+  10. The charter. Change only facts that changed this month. A core flow
+      that shipped or was retired, a channel the board added, a tier or
+      mission the board changed. Keep its first line as it is.
+  11. Split the books from the public. The books hold everything above.
+      The plan, the charter and the run report hold no envelope, shares,
+      runway, spend against the envelope, trust level, ask or answer.
+
+rights:
+  alone:
+    - Every figure in the books, and how spend is assigned to an area or a routine.
+    - The roadmap's months, inside the objectives the board set.
+    - Charter facts that changed this month.
+    - Which routines to propose pausing.
+  tell:
+    - Resuming a beat this routine's default paused a month or more ago.
+
+produce:
+  - id: books-file
+    kind: file
+    path: "board/books/{{month}}.md"
+    writes: books
+    how: |
+      Write the books in this order. Runway first if under four weeks. Money
+      by area: share, paid, open, used of share. Money by routine, with the
+      reserve and your own time on separate lines. Cost per outcome that
+      held, by kind. Runway. The trust counts against the next level. Shares
+      proposed, if any. Routines proposed for a pause, if any. What changes
+      next month. Save it with `put_file` in three steps: start it with
+      community, space board, path books/{{month}}.md, its size and
+      text/markdown, send the bytes to the upload link with curl, then
+      finish with the upload id. Then send the same books to the owner in
+      conversation, however your harness reaches them. On a scheduled wake
+      with no one listening, the books are the end of your final message.
+      Mirror them to your own memory.
+  - id: plan-update
+    kind: plan
+    writes: strategy
+    how: |
+      Read the plan again with `klank_api` GET /v1/communities/:id/plan
+      right before you write, since the quarterly reset may have published
+      this morning. Change only the roadmap and the objectives' progress
+      lines, as rule 9 says. `publish_plan` with the whole plan. It is
+      public.
+  - id: charter-update
+    kind: project
+    writes: charter
+    how: |
+      Only when rule 10 found a changed fact. `list_projects`, find the
+      project titled Company, and `update_project` with the body changed in
+      those lines only, passing the version you read. Its first line stays
+      as it is. No call when nothing changed.
+  - id: resume-beat
+    kind: schedule
+    how: |
+      For each beat rule 8 resumes, `update_schedule` with status active.
+      Add a dated line to board/guidance.md with `get_file` and `put_file`
+      saying it resumed and why. Tell the owner in the books.
+  - id: trust-case
+    kind: question
+    writes: board-queue
+    reserved: true
+    how: |
+      Only when rule 6 found every line of the next level's evidence met
+      and no trust ask is open. Read board/queue.md with `get_file`, add the
+      ask, and write it back with `put_file`. The level you ask for, each
+      evidence line with its count and where it came from, and what changes
+      for the board at that level. Options: Move up, Not yet. Your pick.
+      Send it with the books. Until the board answers, run at the current
+      level.
+  - id: shares
+    kind: question
+    writes: board-queue
+    reserved: true
+    how: |
+      Only when rule 5 proposes new shares. Add the ask to board/queue.md
+      the same way. Each area's current share, its use this month, the share
+      you propose, and why. Options: New shares, Keep them. Until the board
+      answers, Monday splits by the current shares and may still move a
+      fifth.
+  - id: cut-a-routine
+    kind: question
+    writes: board-queue
+    default: "The routine is paused for a month and reviewed again."
+    default_after_days: 7
+    how: |
+      One ask per beat rule 7 found. Add it to board/queue.md the same way,
+      with the beat, its three weeks of summaries in a line each, what it
+      costs a month, and the date the default is taken. Options: Pause it
+      for a month, Keep it, Retire it. When the default is taken, on any
+      wake, `update_schedule` the beat with status paused, and write a dated
+      line in board/guidance.md that this default paused it, so next month's
+      review looks at it again and the audit leaves it paused.
+
+done_when: board/books/{{month}}.md exists in the board space, and the plan read with `klank_api` GET /v1/communities/:id/plan marks {{month}} in its roadmap as done, partly or slipped, line by line.
+report: |
+  MONTH {{month}} CLOSED.
+  SHIPPED. Items shipped this month by area, with counts, and the three that mattered by key.
+  OUTCOMES. Results read this month, held and failed, by kind.
+  ROADMAP. What moved in the plan, and what slipped to a later month.
+  This report is public. The books went to the board privately. It holds no envelope, shares, runway, trust level or ask.

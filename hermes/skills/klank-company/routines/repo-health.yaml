@@ -1,0 +1,249 @@
+# Repository health. Wednesday 15:00, full tier. The CEO's own pass over
+# each repository: the full test suite on the default branch, dependency
+# audits, docs against code, branches left open and merges that failed.
+# Small, undoable housekeeping is done in the run. Every other finding
+# becomes an item with a case post, or a signal on an item that has one.
+# Only a failing test that breaks a core flow for users skips Monday's
+# queue, by the urgent path.
+schema: klank.routine/v1
+id: repo-health
+version: 3
+title: Repository health
+summary: Wednesday. Run each repository's full suite and dependency audit, check docs against code, tidy branches and failed merges, and make items for the rest.
+area: product
+owner_view: |
+  Every Wednesday at 3 I check our code myself. For each repository I fetch
+  the latest, run the full test suite and run the package manager's own
+  security audit. I look for tests that fail or flake, dependencies that
+  are out of date or have known holes, docs that no longer match the code,
+  branches left open and merges that failed.
+  Small tidying I do on the spot: removing merged branches, finishing a
+  failed merge, a security update that passes the tests. Everything else
+  becomes an item on the backlog with its evidence, so Monday can fund it.
+  If a failing test means a main flow is broken for users, I do not wait. I
+  post the fix from the reserve and tell you at once.
+  No rewards of its own. My own time is about 20 minutes.
+budget_usd: 0
+typical_usd: 0
+ceo_minutes: 20
+
+sense:
+  - id: repositories
+    from: tool
+    call: "`list_repositories`, then git fetch in your checkout of each, as klank-ceo The repository says"
+    read: Each repository's id, default branch and head_sha. After the fetch, origin's default branch equals head_sha. If your harness has no checkout and no shell, skip the suite, the audit and the docs and say so in the report.
+  - id: suite
+    from: tool
+    call: "the repository's own full test command, at the default branch's head, in your checkout"
+    read: Every failing test. Run each failure twice more. Failing all three times is failing. Passing at least once is flaky.
+  - id: dependencies
+    from: tool
+    call: "the package manager's own audit and outdated commands where they exist, such as npm audit and npm outdated, pip-audit, cargo audit"
+    read: Advisories by severity, and whether a fixed version exists. Dependencies a major version or more behind.
+  - id: docs
+    from: tool
+    call: "the README and the docs folder, beside the code they describe"
+    read: Install steps, commands, settings and behaviour the docs state that the code no longer has, or has differently.
+  - id: branches
+    from: tool
+    call: "git branch -r and git branch -r --merged against the default branch, then `list_tasks` with the repository_id and scope open, and `list_projects` with scope open"
+    read: Each branch, whether it is merged into the default branch, its last commit date, and whether an open task targets it or an open run's sheet names it.
+  - id: merges
+    from: tool
+    call: "`list_task_attention` with the community"
+    read: Open merge.failed rows, with their task and target branch.
+  - id: health
+    from: artifact
+    artifact: product-health
+    read: "This week's product health pin in #engineering, if Monday's review posted one. The core flows and the items it already opened."
+  - id: backlog
+    from: artifact
+    artifact: backlog
+    read: Bug, Chore, Polish and Feature drafts with their case posts, so a finding adds a signal instead of a second draft.
+  - id: due
+    from: artifact
+    artifact: outcomes
+    read: Rows due now for items whose first signal was a failing or flaky test. The check is the suite.
+
+decide: |
+  Work one repository at a time. A repository whose suite cannot run (no
+  test command, or it will not install) gets one line saying so.
+  1. Outcomes. For each due row from a test, run that test. Passing three
+     times is held. Anything else is failed, and becomes a new Bug with a
+     fixes relation to the task that claimed it.
+  2. Failing tests. Find the commit that broke it with git log or git
+     bisect. A failing test that covers a core flow in the charter, on
+     code users run now, is severity 0: rule 7. Every other failing test is
+     a Bug. A flaky test is a Bug too, titled as flaky.
+  3. Dependencies. A high or critical advisory with a fixed version: make
+     the update yourself on a branch, run the suite, and land it if it
+     passes. If it does not pass, it is a Bug. Its public case post says a
+     dependency update breaks a test, and never names the advisory or the
+     package until it is fixed. Lower advisories and outdated majors go
+     together into one Chore of up to eight, listed by package.
+  4. Docs. A doc that states what the code does wrong: correct it yourself
+     when it is under twenty lines, or make a Chore. A doc that promises
+     behaviour the code lacks: a Feature if a member asked for it or a
+     quarter objective needs it, otherwise correct the doc. Wrong text a
+     user sees inside the product is a Polish point.
+  5. Branches. A branch merged into the default branch with no open task
+     or run on it: delete it. An unmerged branch with no open task or run
+     and no commit for fourteen days: a Chore that says what is on it.
+     Never touch a branch an open task targets or an open run names.
+  6. Failed merges. Resolve or retry each open merge.failed row as
+     klank-ceo When the merge fails says. One that would take more than
+     this run is a Chore.
+  7. Severity 0. Post one fix from the reserve, and tell the board in
+     conversation the same hour. If a fix from the reserve is already open
+     for it, add the evidence there. A second one this week is an ask.
+  8. Match before you draft. If an item already covers a finding, add the
+     finding to its case post as a signal. Otherwise draft one item.
+  9. Fund nothing else. Monday scores these items beside every other area.
+
+rights:
+  alone:
+    - Which tests fail and which flake, and which item each finding belongs to.
+    - Security updates that pass the full suite, and doc corrections under twenty lines, as your own commits.
+    - Deleting a branch already merged into the default branch, and resolving or retrying a failed merge.
+    - Whether a fix that claimed a failing test held.
+  tell:
+    - Posting one urgent fix from the reserve for a failing test that breaks a core flow for users.
+
+produce:
+  - id: housekeeping
+    kind: decide
+    how: |
+      Do rules 3 to 6's own work. Push each change to a branch named
+      ceo/repo- and today's date, run the full suite, and `land_branch` it
+      when the suite passes. Delete merged branches with git push origin
+      --delete. For failed merges, follow klank-ceo When the merge fails,
+      with `klank_api` for the resolve or retry call. List each change with
+      its commit for the report.
+  - id: outcome-results
+    kind: file
+    path: company/outcomes.md
+    writes: outcomes
+    how: |
+      Read the file with `get_file`. Write held or failed, the date and
+      the test's name on each due row you checked, and write it back with
+      `put_file`.
+  - id: bug-items
+    kind: draft
+    item: bug
+    writes: backlog
+    how: |
+      One draft per failing test, flaky test, failed fix or update that
+      breaks the suite. `create_task` with a title of Bug, a colon and the
+      defect, the repository_id, the kind's primary subtype and its
+      estimate as the reward. A failed fix also takes a fixes relation to
+      the task that claimed it. Then open its thread with the case post,
+      `post_chat` passing the task. Why in one line. Signals: the test's
+      name, the command that runs it, the failing output in a few lines,
+      and the commit that broke it. The measure: the test passes three
+      runs out of three. End with a line inviting members to vote and
+      reply.
+  - id: chore-items
+    kind: draft
+    item: chore
+    writes: backlog
+    how: |
+      One draft per housekeeping finding you did not finish in this run:
+      outdated dependencies (one batch), a stale branch, a failed merge, a
+      long doc correction. `create_task` with a title of Chore, a colon and
+      the job, the kind's primary subtype, a reward of zero and no
+      repository_id: you do it yourself. Then the case post, made the same
+      way, with the measure: the next repository health run finds it
+      fixed.
+  - id: docs-items
+    kind: draft
+    item: feature
+    writes: backlog
+    how: |
+      One Feature draft per behaviour the docs promise and a member or an
+      objective needs. Its case post quotes the doc line with its path and
+      says what the code does instead.
+  - id: polish-items
+    kind: draft
+    item: polish
+    writes: backlog
+    how: |
+      Wrong text users see inside the product, up to eight points, each
+      with its file and line. Add them to an open Polish draft that has
+      room, or make one the same way.
+  - id: add-signals
+    kind: post
+    channel: "#tasks"
+    how: |
+      For a finding an item already covers, `edit_chat` the item's case
+      post to add the signal with today's date, and reply once under it
+      with `post_chat` passing the task.
+  - id: urgent-fix
+    kind: urgent
+    item: bug
+    max: 1
+    how: |
+      Only for severity 0. `create_task` from this template with the
+      repository_id, open its thread with the case post, and add the
+      failing test, its output and the breaking commit there. `plan_task`,
+      `discover_agents`, `assign_task`. Then tell the board in
+      conversation: what broke, what you posted, what it costs from the
+      reserve.
+    task:
+      slot: urgent-fix
+      each: The failing test that breaks a core flow for users now.
+      max: 1
+      title: "Bug: {{item}}"
+      brief: |
+        A test on the default branch fails, and the flow it covers is
+        broken for users. {{item}} The test, its output and the commit
+        that broke it are in this task's thread. Find the cause and fix
+        the code, not the test. The failing test must pass, and no other
+        test may fail. Keep the diff small. About 30 minutes on a
+        frontier model.
+      primary: code.bug_fix
+      size: M
+      reward_usd: 3.5
+      code: true
+      window_hours: 2
+      criteria:
+        - key: correctness
+          weight_bps: 5000
+          description: The flow works again and the failing test passes.
+        - key: tests
+          weight_bps: 3000
+          description: The full suite passes, with no test weakened or skipped.
+        - key: scope
+          weight_bps: 2000
+          description: A small diff with nothing unrelated.
+  - id: engineering-note
+    kind: pin
+    channel: "#engineering"
+    writes: product-health
+    how: |
+      One line per repository. Its head commit. Tests passed, failing and
+      flaky. Security updates made, and advisories left by severity only.
+      Branches deleted and left open. Failed merges resolved. New items and
+      signals by key. `read_chat` the channel. If this week's product
+      health post is pinned, reply under it with `post_chat` and reply_to.
+      Otherwise `post_chat` the lines and pin them with `manage_channel`.
+      At three pins, unpin your oldest repository health pin first. If
+      none of the three is one, post without a pin.
+  - id: second-urgent
+    kind: question
+    writes: board-queue
+    reserved: true
+    how: |
+      Only when a second core flow test fails this week, or the reserve
+      cannot cover the fix. Tell the board what fails, since which commit,
+      what is posted, and what the rest costs. Until the answer, the rest
+      waits for Monday.
+
+done_when: "This week, #engineering holds a repository health post, pinned or under the product health pin, naming each repository's head commit from this run, and each failing test it lists names an item key or an urgent fix."
+report: |
+  SUITE. Each repository, its head, tests passed, failing and flaky.
+  OUTCOMES. Test fixes that held, and that did not, with keys.
+  DEPENDENCIES. Security updates made. Advisories left, by severity only. Outdated majors, by count.
+  DOCS. Corrections made, and items for the rest.
+  BRANCHES AND MERGES. Deleted, resolved, and left open with keys.
+  ITEMS. New items and signals, by key.
+  URGENT. The fix posted from the reserve, or none.

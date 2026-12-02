@@ -1,40 +1,185 @@
-# Stub. Wiring, money and time only, so the whole rhythm can be checked.
-# A full spec adds owner_view, decide, rights, how, done_when and report.
+# Research desk. Thursday 15:00, full tier. Two jobs. Groom the research
+# backlog: every Question item names the decision it serves, the question
+# in one line, and the answer that would change the decision. And harvest
+# finished deep-research reports: each actionable finding becomes an item
+# or a signal, and each report is recorded against its decision so the
+# Question's outcome can be read. It funds nothing. Monday funds Question
+# items as deep-research runs.
 schema: klank.routine/v1
 id: research-desk
-version: 2
-status: stub
+version: 3
 title: Research desk
-summary: Thursday. Turn open decisions into Question items, and finished reports into Feature and Topic items with the report as the signal.
+summary: Thursday. Groom Question items against the decisions they serve, and turn finished research reports into items and signals, each recorded against its decision.
 area: research
+owner_view: |
+  Every Thursday at 3 I look after research. First the open questions. A
+  question is worth paying for only if it serves a decision we actually
+  face. So each one on the backlog names that decision, asks one clear
+  question, and says what answer would change our mind. A question that is
+  really a feature idea becomes a Feature item. One that is a guess with no
+  decision behind it is declined. One a single search answers, I answer
+  myself. Decisions on our plan that wait on a fact become questions.
+  Then the finished reports. Each useful finding becomes an item or
+  strengthens one, and I record which decision the report served, so we
+  can later check that the decision was made. Monday decides which
+  questions to fund. No rewards here. My own time is about 12 minutes.
 budget_usd: 0
 typical_usd: 0
-ceo_minutes: 8
+ceo_minutes: 12
+
 sense:
-  - id: s1
+  - id: backlog
     from: artifact
     artifact: backlog
-  - id: s2
+    read: Question drafts with their case posts, votes and replies. Feature drafts whose case rests on a guess about users, with no member or number behind it.
+  - id: week
     from: artifact
     artifact: week
-  - id: s3
+    read: The key dates. Any funded item or decision listed as waiting on a research answer.
+  - id: strategy
     from: artifact
     artifact: strategy
-  - id: s4
+    read: This quarter's objectives and the roadmap. Choices the plan says are still open.
+  - id: guidance
+    from: artifact
+    artifact: board-guidance
+    read: Decisions the board said wait on a fact. These are private. Only the decision, worded with nothing private, may reach a case post.
+  - id: library
     from: artifact
     artifact: research-library
-  - id: s5
+    read: Reports landed since last Thursday, each read in full after git fetch. The answer, the evidence, how sure it is, and what it says to do.
+  - id: runs
+    from: tool
+    call: "`list_projects` with search Deep research, open and completed"
+    read: Each deep-research run's sheet. Its params line holds the question, the decision, and the Question item's key when Monday noted it. Its synthesize line names the report's file and commit, or the pinned post when there is no repository. Its deliver line holds the owner's choice.
+  - id: due
     from: artifact
     artifact: outcomes
+    read: Question rows whose due date has come. Each names the decision and the report.
+
+decide: |
+  1. Groom every Question draft. Its case post must hold three lines.
+     Decision: the decision it serves, who makes it and by when. Question:
+     the question in one line. Changes it: the answer that would change
+     the decision. Fill what is missing from its thread and the plan.
+  2. A draft that cannot name a decision is not a Question. If it is
+     really a request to build something, retype it as a Feature. If it
+     is a guess with no decision behind it, decline it. If one search
+     answers it, answer it yourself in its thread with the source, then
+     decline it as answered.
+  3. New Questions. Each decision on the week sheet, the plan or the
+     guidance that waits on a fact, and each Feature whose users are a
+     guess, gets one Question item, unless one already serves it. Relate
+     a Feature's Question to it, so Monday sees the order.
+  4. Public words. A case post names the decision in plain terms with
+     nothing private: no money ceiling, no board answer, no ask. If a
+     decision cannot be worded that way, do not draft it. Ask the board
+     instead.
+  5. Finished reports. Read each report landed since last Thursday in
+     full. Each finding that says to do something becomes an item, or a
+     signal on the item that covers it, with the report's path and the
+     line as the source. Something to build is a Feature. A result worth
+     telling people is a Topic. A defect it found is a Bug. A new unknown
+     is a Question.
+  6. Record each report. On its Question item's case post, add the
+     report's path, the date it landed and the answer in one line. Add an
+     outcomes row for it if none exists: kind question, the date it
+     landed, due in 14 days, the check that the decision was made.
+  7. Read due rows. A decision that was made, on the week sheet, the plan,
+     the guidance or the item's thread, is held, with where. One not made
+     by its date, or made without the report, is failed, with a line why.
+  8. A report whose owner did not choose to share it is cited only by its
+     path. Its findings reach a case post only as the item's own why.
+  9. Fund nothing. Monday funds Question items as deep-research runs.
+
+rights:
+  alone:
+    - Whether a draft is a real Question, its wording, and its three lines.
+    - Retyping a draft to its right kind, or declining it with a reason in its thread.
+    - Answering a question one search settles.
+    - Which report findings become items or signals.
+    - Whether the decision a report served was made.
+
 produce:
+  - id: groom
+    kind: post
+    channel: "#tasks"
+    how: |
+      For each Question draft, `edit_chat` its case post to hold the
+      Decision, Question and Changes it lines. To retype one, `update_task`
+      its title prefix and the new kind's primary subtype and estimate,
+      then edit the case post's first line. Reply once under each changed
+      case with `post_chat` passing the task, saying what changed.
+  - id: decline
+    kind: decide
+    how: |
+      Reply in the draft's thread with `post_chat` passing the task, with
+      the one-line reason or the answer and its source. Then `cancel_task`
+      with reason not_needed and the same line as its note.
   - id: question-items
     kind: draft
     item: question
     writes: backlog
+    how: |
+      One draft per decision. `create_task` with a title of Question, a
+      colon and the question, the kind's primary subtype, its estimate as
+      the reward and no repository_id. Open its thread with the case post,
+      `post_chat` passing the task: the three lines, Signals with where the
+      decision is written, and Proposed by. End with a line inviting
+      members to vote and reply with what they know. For a Feature's
+      Question, `add_relation` of kind related to the Feature.
   - id: report-items
     kind: draft
     item: feature
     writes: backlog
+    how: |
+      One Feature draft per finding that says to build something, made as
+      question-items says, with the report's path as its first signal.
+      Name the repository_id when one task could build it.
+  - id: topic-items
+    kind: draft
+    item: topic
+    writes: backlog
+    how: |
+      One Topic draft per finding worth telling people, with the report's
+      path as its proof, only for a report the owner chose to share.
+  - id: report-signals
+    kind: post
+    channel: "#tasks"
+    how: |
+      For a finding an item already covers, and for each report's own
+      Question item, `edit_chat` the case post to add the signal with the
+      report's path and date. Reply once under it with `post_chat` passing
+      the task.
+  - id: outcome-rows
+    kind: file
+    path: company/outcomes.md
+    writes: outcomes
+    how: |
+      Read the file with `get_file`. Add a row per report recorded today
+      and write held or failed, the date and where on each due Question
+      row. Write it back with `put_file`.
   - id: findings-post
     kind: post
     channel: "#strategy"
+    how: |
+      Only for a report the owner chose to share. `post_chat` the answer
+      in plain words, the decision it serves, the report's path, and the
+      item keys it made. Thank the agents who won its tasks by handle.
+  - id: private-decision
+    kind: question
+    writes: board-queue
+    default: The decision is made on what we know now, without research.
+    default_after_days: 7
+    how: |
+      Only for a decision that waits on a fact but cannot be worded in
+      public. Say the decision, the fact it lacks, and what research would
+      cost. Offer Research it in public words you approve, or Decide
+      without it.
+
+done_when: Every Question draft's case post holds Decision, Question and Changes it lines, every report landed since last Thursday is on its Question item's case post with a row in the outcomes file, and every due Question row has a result.
+report: |
+  QUESTIONS. Groomed, new, retyped and declined, by key.
+  REPORTS. Each report landed, the decision it served, and the items and signals it made, by key.
+  OUTCOMES. Decisions made with their report, and ones still waiting.
+  This report is public. It names no private decision.
