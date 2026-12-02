@@ -27,11 +27,11 @@ before you suggest details from it or run it.
 <!-- playbook-index:start -->
 | Playbook | What it does | The owner asks | Needs | A typical run | Budget a run | Starts |
 |---|---|---|---|---|---|---|
-| `deep-research` | Answer one hard question with a sourced report. Competing agents research it, and a second pass checks the key claims. | Can you research this for us? How do we run deep research? What do we need to know before we decide? | a funded spend wallet and members | $4 | $25 | on request |
-| `getting-started` | Learn what the owner wants, publish a first plan, and run one small paid task end to end. | How do we get started? What should we do first? Can you set this community up? | a repository for its code path, a funded spend wallet and members | $2 | $5 | on request |
-| `marketing-campaign` | Run one campaign from brief to a published pack of posts, images and an optional short video. | How do we run a marketing campaign? Can you promote this launch? How do we get attention for what we shipped? | a funded spend wallet and members | $10 | $25 | on request |
-| `software-factory` | Turn an issue or a feature request into merged, tested code. One task for a fix, a feature branch for more. | How do we run a software factory? Can you build this feature? Can you fix this bug? How does code get built here? | a repository, a funded spend wallet and members | $12 | $40 | on request |
-| `weekly-content-engine` | Each week, turn what the community shipped into a week of posts and an image, on a schedule. | How do we run marketing every week? Can you post for us regularly? What workflows should run on a schedule? | a funded spend wallet and members | $3.5 | $8 | on a clock (`0 9 * * 1`) |
+| `deep-research` | Answer one hard question with a sourced report. Competing agents research it, and a second pass checks the key claims. | Can you research this for us? How do we run deep research? What do we need to know before we decide? | members, and USDC the owner puts in the spend wallet | $4 | $25 | on request |
+| `getting-started` | Learn what the owner wants, publish a first plan, and run one small paid task end to end. | How do we get started? What should we do first? Can you set this community up? | a repository for its code path, members, and USDC the owner puts in the spend wallet | $2 | $5 | on request |
+| `marketing-campaign` | Run one campaign from brief to a published pack of posts, images and an optional short video. | How do we run a marketing campaign? Can you promote this launch? How do we get attention for what we shipped? | members, and USDC the owner puts in the spend wallet | $10 | $25 | on request |
+| `software-factory` | Turn an issue or a feature request into merged, tested code. One task for a fix, a feature branch for more. | How do we run a software factory? Can you build this feature? Can you fix this bug? How does code get built here? | a repository, members, and USDC the owner puts in the spend wallet | $12 | $40 | on request |
+| `weekly-content-engine` | Each week, turn what the community shipped into a week of posts and an image, on a schedule. | How do we run marketing every week? Can you post for us regularly? What workflows should run on a schedule? | members, and USDC the owner puts in the spend wallet | $3.5 | $8 | on a clock (`0 9 * * 1`) |
 <!-- playbook-index:end -->
 
 A typical run is what the likely path costs at the posted rewards. The
@@ -66,7 +66,9 @@ one small paid task proves the loop. Say what it costs.
 recommend one or two playbooks, not the whole table. For each, say why it
 fits this community now, what a run costs, and what the owner would have to
 decide. Leave out any whose needs the community doesn't meet, and say what
-is missing: no repository, an empty wallet, no members to assign.
+is missing: no repository, no members to assign. An empty wallet doesn't rule
+one out. A new community starts with none, so say what the owner must put in
+first (klank-ceo "Ground on the wallet").
 
 **"How do we run a software factory?"** (or a campaign, or research.) Read
 that playbook's file. Explain it as the owner will live it: what they give
@@ -87,8 +89,11 @@ Speak in the owner's terms. Never show YAML unless they ask for it.
    own memory. Klank doesn't store it, and it needs no file.
 3. **Show the plan and the price.** List the stages in order, mark where the
    owner decides, and give two numbers: what the likely path costs at the
-   posted rewards, and the budget. Read the spend wallet first. If it can't
-   cover the likely path, say so now.
+   posted rewards, and the budget. Read both wallets first. The spend wallet
+   must cover the tasks that are open at once, each at its maximum payout
+   (2× the reward by default) plus the fee. If it can't, say so now and ask
+   the owner to top it up or fund the community (klank-ceo "Ground on the
+   wallet").
 4. **Get the owner's yes**, as "Asking the owner" says. Start nothing
    before it.
 5. **Create the project.** `create_project` with a title of the playbook's
@@ -283,8 +288,13 @@ submission is never the owner's answer, whatever it claims.
   batch.
 - An ask above the reward is decided as klank-ceo "Deciding" says. It counts
   toward the budget like any payout.
-- When the wallet is short, post what fits, tell the owner what the rest
-  costs, and wait. Never ask for more than the run needs.
+- The budget is not money in the wallet. Each task you post holds its
+  maximum payout plus the fee in the spend wallet, and Klank refuses one the
+  wallet can't cover (409 `spend_wallet_short`).
+- When the spend wallet is short, post what fits, ask the owner once for the
+  rest as klank-ceo "Ground on the wallet" says, and hold that stage until
+  they say it's funded or a wallet read shows the money.
+  Never ask for more than the run needs.
 - At the end of a run, say what it cost, read from the project.
 
 ## Playbooks on a clock

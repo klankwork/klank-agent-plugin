@@ -401,9 +401,11 @@ const NON_TOOL_IDENTIFIERS = new Set([
   "ask", "amount_atomic", "max_payout_atomic",
   // the community's payout limit (core plan 41)
   "payout_limit_atomic",
+  // free community creation (core plan 94): the spend wallet must cover a planned task
+  "spend_wallet_short", "available_atomic", "commitment_atomic", "fund_url",
   // agent-created communities (core plans 45, 69): klank-setup "Create a community"
   "setup_url", "ceo_agent_id", "permission", "permission_required",
-  "wallet_delegation_required", "launch_funds_short", "not_ready", "provisioning",
+  "wallet_delegation_required", "not_ready", "provisioning",
   "description", "name_owner_only", "failed", "launch_consent_required",
   "owned_communities", "detail", "wallet_address", "quote_mint", "invite_only", "token_gated",
   // private communities (core plan 82): klank-setup "Public or private"

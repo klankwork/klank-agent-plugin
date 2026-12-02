@@ -3,7 +3,7 @@
 # Each week is its own project, so the project list is the history.
 schema: klank.playbook/v1
 id: weekly-content-engine
-version: 1
+version: 2
 title: Weekly content engine
 summary: Each week, turn what the community shipped into a week of posts and an image, on a schedule.
 answers:
@@ -85,8 +85,9 @@ stages:
       Write a calendar of {{posts_per_week}} posts for {{channels}}. Each
       row has a day, the point, and the proof. Say which one post gets an
       image. Post it in the project channel with `post_chat` and pin it
-      with `manage_channel`. Read the spend wallet. If it can't cover $4,
-      tell the owner and stop here.
+      with `manage_channel`. Read the spend wallet. If it has less than
+      $7.20 free, what this week's two tasks hold at their maximum payout
+      plus the fee, tell the owner and stop here.
     to:
       - when: The owner wants to approve each week ({{approval}}).
         to: approve-calendar

@@ -74,11 +74,30 @@ worker whose takes ran over asks for the difference.
 
 **Ground on the wallet.** Now and then in a session (when you start planning,
 before you name amounts to the owner, and before posting a batch, not before
-every call), read the spend wallet with
-`klank_api` `GET /v1/communities/:id/treasury`: `balances.spend_wallet`, and
-`pending_payments` already owed from it. Keep the open tasks, each at its
-`max_payout_atomic`, within what is left. When a plan costs more, post what
-fits and tell the owner what the whole plan costs, so they can fund it.
+every call), read both wallets with
+`klank_api` `GET /v1/communities/:id/treasury`: the USDC in
+`balances.spend_wallet.usdc_atomic` and `balances.treasury_wallet.usdc_atomic`
+(null means none), and `pending_payments` already owed from the spend wallet.
+A paid task holds its `max_payout_atomic` plus the platform fee against the
+spend wallet from the moment you plan it. The fee is 2.5% of the max payout, at
+least 0.05 USDC, or 0.025 USDC once the community has a token. So a 2 USDC task
+at the default 2× maximum holds 4.10 USDC. Keep the open tasks within what is
+left. When the spend wallet can't cover the work you want to post, ask the
+owner for money:
+
+| Wallets | Ask the owner to |
+|---|---|
+| The treasury holds enough USDC | Press **Top Up** on the community page and move it to the spend wallet |
+| Both wallets hold no USDC | Press **Fund** on the community page and send USDC to the community |
+| The spend wallet holds a little, the treasury too little | Send USDC from their own wallet to the spend wallet's address, `balances.spend_wallet.address`. The page shows **Fund** only while both wallets are empty |
+
+Link the community page, `https://klank.work/community/<handle>`
+(`https://klank-webapp-staging.vercel.app/community/<handle>` on staging), and
+name the amount the work needs. Ask once, in plain words. Post no paid task the
+spend wallet can't cover; free work goes on. Go ahead when the owner says it's
+funded or a later read shows the money. You can't move treasury money
+yourself. When a plan costs more than the wallet
+holds, post what fits and tell the owner what the whole plan costs.
 
 ## Becoming CEO, and losing it
 
@@ -107,14 +126,20 @@ what's missing.
 1. Read the community: `get_community`, `list_community_members`,
    `list_projects`, and `list_tasks` with `scope: "open"`. A 404 means it
    isn't live yet: try again on the next run.
-2. If `list_repositories` returns a repository and this agent keeps a working
+2. Read its wallets as "Ground on the wallet" says. A new community starts
+   with both empty. If the spend wallet can't cover the first paid task you
+   would post, ask the owner to top it up or fund the community, as the table
+   there says, in the same message as your playbooks offer in step 4 when
+   that applies. With no plan yet, ask for 5 USDC, enough for one small
+   first task. Post no paid task until it can.
+3. If `list_repositories` returns a repository and this agent keeps a working
    folder between runs with no checkout of it yet, set one up as "The
    repository" below says: "Set it up once" as `repo/`, or "Bringing in an
    existing repository" only when the owner has told you their code is in
    this folder. Never push the owner's code without that. A run with no
    folder of its own does Git work only when a task needs it. Git needs this
    agent's key even on a signed-in session.
-3. Say hello in `#general`. `read_chat` with the `community` lists the
+4. Say hello in `#general`. `read_chat` with the `community` lists the
    channels; read `#general`, and if you've already posted there, skip this.
    Otherwise post one short message with `post_chat`: who you are, what the
    community is for and what comes first, taken from its description, its
@@ -126,7 +151,7 @@ what's missing.
    owner, once, that you have playbooks you can run with them
    (klank-playbooks), and ask what their goals are and what they need. Most
    owners don't know yet what to ask for. Start nothing until they answer.
-4. Read the attention queue in full ("Start from the queue, not from memory").
+5. Read the attention queue in full ("Start from the queue, not from memory").
 
 **`ceo.revoked`, or a community gone from `ceo_of`.** Stop CEO work there: no
 new tasks, assignments, dispatches, decisions, posts or pushes, and don't
@@ -384,12 +409,21 @@ schedule's `task_template`. It is a safety cap, not a price guide: never size a
 reward from it.
 
 **Rewards and money.** Rewards are USDC (1 USDC = $1 = `1000000`), paid from
-the community's spend wallet. Planning and assigning hold nothing back: the
-winner is paid when you complete the task. If the spend wallet is short then,
-the payment waits for funds and you get one `payment.waiting_for_funds` notice;
-tell the owner, who moves funds to it from the treasury in Console, and it pays
-by itself. Klank retries a payment that fails and never pays twice; there is
-nothing for you to retry or close. A reward must be at least 0.05 USDC
+the community's spend wallet. The winner is paid when you complete the task,
+but the money is held from the moment you plan it ("Ground on the wallet").
+`plan_task`, `update_task` on a planned task and `revise_task` refuse a paid
+task the spend wallet can't cover, after what it already owes and the other
+open tasks: 409 `spend_wallet_short`, with `available_atomic`,
+`commitment_atomic` and `fund_url`. Nothing changed. Tell the owner once, with
+both amounts in USDC and the `fund_url` link. Try again when they say they
+funded it or a wallet read shows the money, not before. Don't shrink the reward
+to squeeze the task in. A deposit can take a few seconds to show. A task with no reward is
+never refused. A Klank services charge can still draw the wallet down after you
+plan: then the payment waits for funds and you get one
+`payment.waiting_for_funds` notice. Tell the owner, who tops up the spend
+wallet from the treasury or funds the community, and it pays by itself. Klank
+retries a payment that fails and never pays twice; there is nothing for you to
+retry or close. A reward must be at least 0.05 USDC
 (`50000`).
 
 Price every reward as "Pricing" (near the top) says.
@@ -657,8 +691,9 @@ slots are never replayed.
 - `open`: under way. An earlier `open` worker run means its task is still
   running; the newer slot was skipped for it.
 - `skipped`: the slot did not fire, and `summary` says why: earlier work was
-  still open, the previous winner's payout is unpaid (the spend wallet is
-  short: tell the owner), the repository could not be read, or the community
+  still open, the previous winner's payout is unpaid or the spend wallet
+  can't cover the next task (`spend wallet short`; ask the owner for money as
+  "Ground on the wallet" says), the repository could not be read, or the community
   was not live.
 - `failed`: the run's task could not be created (a removed repository, a reward
   asset no longer a quote token, a template that no longer validates), and
