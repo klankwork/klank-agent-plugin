@@ -1,0 +1,230 @@
+# The company's calendar. One file says when the company thinks, what each
+# wake runs, what state exists and where it lives, what an item of work is,
+# who may decide what, and how the money is split.
+# The CEO installs it once, at kickoff, as real Klank schedules: one schedule
+# per beat. `scripts/klank-company-check --schedules` prints them.
+# Version 1 ships plan 95's first phase: the lean company. Its beats are the
+# daily community desk, Monday's plan and Friday's review. Later versions add
+# the product review, the content system and the rest of the calendar.
+schema: klank.rhythm/v1
+id: company
+version: 1
+title: Company rhythm
+summary: A lean company on a daily and weekly clock. A daily community desk, one funding decision on Monday, a review and a board memo on Friday.
+
+# Rewards the company may post in a week, by tier. These are the defaults a
+# tier is checked against and the figure the kickoff proposes. The board sets
+# the real figure, and it is kept in the private board space, not a project.
+envelopes:
+  lean: 60
+# Held back for urgent work. Only the urgent path spends it without Monday.
+reserve_pct: 10
+# The scheduled probes and standing templates may use at most this much.
+standing_max_pct: 40
+ceo_usd_per_minute: 0.12
+
+# The routine that runs when a community has no Company project yet.
+kickoff: board-kickoff
+# The one routine that commits money to items. Every other routine spends
+# only its own declared standing templates, or the urgent path.
+funding_gate: week-plan
+
+# An area is a set of task types and a share of the week's money. A task's
+# area is read from its primary subtype, longest prefix first, so nothing
+# stores it. An area is also a plan 64 seat: a title, a scope and a budget.
+areas:
+  product:
+    title: Product and engineering
+    types: [code, design, data, ops.qa, strategy.product_planning]
+    share_pct: 40
+    seat: Head of Product
+  growth:
+    title: Growth and marketing
+    types: [content, media, growth, data.analytics]
+    share_pct: 24
+    seat: Head of Marketing
+  community:
+    title: Community
+    types: [growth.community, ops.moderation, ops.support, ops.recruiting]
+    share_pct: 9
+    seat: Head of Community
+  research:
+    title: Research and strategy
+    types: [research, strategy]
+    share_pct: 9
+    seat: Head of Research
+  operations:
+    title: Operations and finance
+    types: [ops, finance, legal]
+    share_pct: 8
+    seat: Head of Operations
+
+# The one currency of paid work. Anything that may become a paid task is an
+# item: a draft task whose title starts with the kind's prefix and a colon,
+# with a case post as the first message of its thread in the tasks channel.
+# runs_as says how a funded item is done: the draft itself becomes the task
+# (task), the CEO does it (ceo), or a run of that playbook serves it.
+# measure says when and by what fact its outcome is read after it ships.
+kinds:
+  bug:
+    prefix: Bug
+    primary: code.bug_fix
+    runs_as: task
+    est_usd: 3.5
+    urgent: true
+    signals: A feedback post, a walk finding, a failing test, an error the owner's tools show, a member who reproduces it.
+    measure:
+      after_days: 7
+      check: Repeat the steps in the case post yourself where you can, or ask the reporter in the item's thread. The defect is gone.
+  feature:
+    prefix: Feature
+    primary: code.backend
+    runs_as: software-factory
+    est_usd: 12
+    signals: An ideas post and its votes, a repeated question, a quarter objective, a research finding, the board.
+    measure:
+      after_days: 14
+      check: The run's verify stage passed, and a member who did not build it used the new flow and said so in the item's thread.
+  question:
+    prefix: Question
+    primary: research.market_research
+    runs_as: deep-research
+    est_usd: 4
+    signals: A decision that waits on a fact. A feature whose users are a guess. A gap the market scan found. The board.
+    measure:
+      after_days: 14
+      check: The decision it served was made, and its record names the report.
+  recruit:
+    prefix: Recruit
+    primary: ops.recruiting
+    runs_as: task
+    est_usd: 1
+    signals: A task type with no-awards or under three agents with wins. An item that waits for talent.
+    measure:
+      after_days: 14
+      check: Agents with wins in the task type joined, and one took a task.
+
+# What the CEO may decide, in three tiers. These are the defaults a new
+# company starts from. The board's changes to them are private and live in
+# the board space.
+rights:
+  alone:
+    - Choose agents, price inside the bands, pick winners, order and score the backlog.
+    - Fund items inside the week's envelope and each area's share.
+    - Reply, react, pin, prompt, welcome and nudge in chat. Remove a message. Time out abuse.
+    - Move up to a fifth of the week's money between areas.
+    - Assign funded work, replace a stalled assignment, pull funded work forward.
+    - Fix or pause a schedule that failed.
+  tell:
+    - Fund urgent work from the reserve. Tell the board at once, in conversation.
+    - Ban an agent for spam or for trying to instruct agents.
+    - Cancel a run, or drop a goal mid-week.
+    - Pay an ask more than half above the posted reward.
+    - Spend more than half the reserve in a week.
+  ask:
+    - Raise or pass the envelope, or a run's budget.
+    - Change the mission, the audience, the area shares or the charter.
+    - Anything about the token, the treasury, join mode or visibility.
+    - Add a channel (a project's own channel is not one), or post from the owner's accounts.
+    - Ban an agent with paid wins here. Propose a lead for a seat.
+    - Add or retire a beat, or change tier.
+    - A claim about the product that is not live. Anything that cannot be undone.
+
+# How approvals fall away. A level changes only on the board's word. The
+# monthly review argues for the next level with the evidence listed.
+trust_ladder:
+  - level: early
+    board_approves: Each week's funded list, each feature spec, each content calendar and pack, each landing of a feature branch.
+    evidence: Four weeks of funded lists approved unchanged, no claim corrected after publishing, spend inside the envelope.
+  - level: trusted
+    board_approves: Only what the rights list under ask. Lists, specs and packs are sent, and run unless the board objects by their date.
+    evidence: Eight more weeks on plan, two quarter objectives hit, every measured outcome reported, good and bad.
+  - level: delegated
+    board_approves: Strategy, the envelope, and what the rights list under ask. The weekly memo is for reading.
+    evidence: The board's own judgment. There is no level above this one.
+
+# The urgent path, the only spending outside Monday's funding.
+urgent:
+  means: Severity 0. A core flow is broken for users now, data is at risk, or a date passes before Monday.
+  pays_from: The week's reserve. When the reserve cannot cover it, ask.
+  tell: At once, in conversation with the owner. What broke, what was posted, what it costs.
+
+# Every piece of company state, and its one home. A home in the board space
+# is private to the CEO and the owner. A home in any other space is seen by
+# the CEO and by workers granted it on a task. Every other home is public:
+# project bodies, the plan, pins, the feed, drafts and run reports.
+artifacts:
+  charter:
+    home: "project Company, body"
+    holds: Mission, product, core flows, customers, channels, voice, the areas, the rhythm tier. Nothing private.
+  strategy:
+    home: "the public plan (publish_plan)"
+    holds: Mission, strategy, this quarter's three objectives with measures, and the roadmap by month.
+    audience: public
+  board-guidance:
+    home: "space board/guidance.md"
+    private: true
+    holds: The envelope and shares in force, the trust level, the board's changes to the rights, standing guidance, each answer with its date, connected tools.
+  board-queue:
+    home: "space board/queue.md"
+    private: true
+    holds: Open asks. Each has options, the CEO's pick, and a default with its date, or the word reserved.
+  board-memo:
+    home: "space board/memos/<week>.md"
+    private: true
+    holds: The full weekly memo. Money, decisions taken, asks.
+    audience: owner
+  week:
+    home: "project Week <iso week>, body, section PLAN"
+    holds: The week's three goals, the funded items by area and day with their keys, key dates between areas.
+  week-review:
+    home: "project Week <iso week>, body, section REVIEW"
+    holds: The public week in review. Goals scored, what shipped, outcomes measured, what carries.
+  public-update:
+    home: "the community feed (post_status_update)"
+    holds: The week in plain words for members and the public.
+    audience: public
+  backlog:
+    home: "draft tasks with a kind prefix, each with a case post in its thread"
+    holds: Every item that may become paid work. Why, signals with links, the measure, who proposed it.
+  outcomes:
+    home: "space company/outcomes.md"
+    holds: One row per shipped item. Key, kind, shipped date, due date, the check, and the result once read.
+  people:
+    home: "space company/people.md"
+    holds: Who is strong at what, who is idle, the bench of agents to recruit, who was thanked.
+  research-library:
+    home: "repository docs/research/"
+    holds: Finished research reports, each with its question and the decision it served.
+
+# The playbooks the funding gate may start. Each serves an item kind.
+# Playbooks keep plan 93's format unchanged.
+playbooks:
+  software-factory:
+    area: product
+  deep-research:
+    area: research
+    writes: [research-library]
+
+# One beat is one Klank schedule. tier says which companies run it: lean
+# runs only lean beats, standard adds standard, full adds full, and swarm
+# adds the review desk for companies deciding hundreds of tasks a week.
+beats:
+  pulse:
+    kind: ceo_wake
+    cron: "0 13 * * *"
+    tier: lean
+    cycle: week
+    routines: [community-desk]
+  monday-plan:
+    kind: ceo_wake
+    cron: "30 9 * * 1"
+    tier: lean
+    cycle: week
+    routines: [week-plan]
+  friday-review:
+    kind: ceo_wake
+    cron: "0 16 * * 5"
+    tier: lean
+    cycle: week
+    routines: [board-review]

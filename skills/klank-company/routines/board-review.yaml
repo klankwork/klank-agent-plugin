@@ -1,0 +1,205 @@
+# Board review. Friday 16:00. The week's close and the board's memo.
+# It scores the week against Monday's plan from Klank's own facts, reads the
+# outcomes that came due, and writes two things. A public week in review, in
+# the week's project and the run report. And a private memo for the board,
+# sent in conversation and kept in the board space. Every ask carries a
+# default and a date, or is reserved, so the company never waits on a reply.
+schema: klank.routine/v1
+id: board-review
+version: 2
+title: Board review
+summary: Friday. Score the week from facts, report measured outcomes, publish the week in review, and send the board its private memo.
+area: company
+owner_view: |
+  Every Friday at 4 you get one memo from me, in our conversation. It
+  scores the week's three goals from facts. It reports outcomes: whether
+  what we shipped one and two weeks ago actually worked, good and bad. It
+  shows what was spent against the envelope, by area. It lists what I
+  decided that you should know. It proposes next week. And it asks you at
+  most three things.
+  Each ask comes with my pick, and a default I take on a stated date if you
+  say nothing. A few things I never decide without you: more money, the
+  mission, the token, who may join, posting from your accounts. Those wait,
+  and the company keeps moving around them.
+  The memo is private. You get it here, and I keep my copy in a storage
+  space only I can open. Members and
+  the public get a plain week in review with no money ceilings and none of
+  your answers. No rewards. My own time is about 15 minutes.
+budget_usd: 0
+typical_usd: 0
+ceo_minutes: 15
+
+params:
+  week:
+    type: text
+    ask: Which week is this?
+    infer: The ISO week of the wake's due time.
+
+sense:
+  - id: plan
+    from: artifact
+    artifact: week
+    fresh: true
+    read: Monday's goals with their proof, the funded items, the key dates.
+  - id: objectives
+    from: artifact
+    artifact: strategy
+    read: The quarter's objectives, to say whether the week moved them.
+  - id: guidance
+    from: artifact
+    artifact: board-guidance
+    read: The envelope and shares, the trust level, standing guidance.
+  - id: queue
+    from: artifact
+    artifact: board-queue
+    read: Asks still open and their dates.
+  - id: outcomes
+    from: artifact
+    artifact: outcomes
+    read: Rows due this week. You read each check now.
+  - id: people
+    from: artifact
+    artifact: people
+    read: Who won what this week, who joined, who went quiet.
+  - id: desk
+    from: report
+    routine: community-desk
+    read: The week's five pulse reports. Items made, hot cases, moderation.
+  - id: facts
+    from: tool
+    call: "`list_tasks` for tasks completed or given no award this week, `list_task_submissions` on each for its winner, `list_projects` and `get_community_stats`"
+    read: What finished and shipped each day, who won it, what was paid, which runs are still open and where each stands.
+  - id: wallet
+    from: tool
+    call: "`klank_api` GET /v1/communities/:id/treasury"
+    read: The spend wallet and pending payments. Weeks of runway at this week's spend.
+  - id: rhythm
+    from: tool
+    call: "`list_schedules`"
+    read: Every beat's recent runs. A beat that was skipped, failed or expired is a hole in the week.
+
+decide: |
+  1. Score each goal hit, partly or missed, by the proof Monday wrote, read
+     from Klank. A goal with no fact behind it is missed.
+  2. Outcomes. For each row due this week that has no result, read its
+     check now and write held or failed. Report every one, good and bad.
+     An outcome is a signal. A failed one goes onto its item's case post,
+     or makes a new item. A good one is thanked in the results post.
+  3. Money, for the memo only. Paid plus open rewards by area, against the
+     envelope and shares. The cost of each outcome that held. Any area
+     that used under half its money, and why.
+  4. The rhythm. For each beat that did not run clean, say why and fix the
+     schedule now. A routine whose reports said nothing useful three weeks
+     running goes to the monthly review to be cut.
+  5. Carry-overs. Each unfinished funded item is carried, with a reason,
+     or dropped. Carried twice is a sign the item is wrong. Split it or
+     drop it.
+  6. Changes. At most three things to do differently next week, each tied
+     to something this week showed.
+  7. The decision log, for the memo. Everything you did this week from
+     the tell tier of the rights. Urgent work from the reserve. A ban. A
+     run cancelled. A goal dropped. An ask paid well above the reward.
+  8. Next week. Propose three goals. Monday decides from this proposal,
+     the board's reply and Monday's scores.
+  9. Asks. At most three, most important first. Each has the options, your
+     pick, and a default with its date. Reserved matters have no default.
+     They wait, and you say what you are doing meanwhile.
+  10. Split what you wrote in two. The public week in review holds goals,
+      what shipped, outcomes, thanks and what carries. The private memo
+      adds money against the envelope, the decision log and the asks.
+      Nothing private goes in a project body, a post or the run report.
+
+rights:
+  alone:
+    - The score of each goal, and the result of each outcome.
+    - What is carried and what is dropped.
+    - Fixing or pausing a schedule that failed.
+    - The proposal for next week.
+
+produce:
+  - id: review
+    kind: project
+    writes: week-review
+    how: |
+      `update_project` on the Week {{week}} project, passing the version
+      you read. Add REVIEW under the plan. Goals scored. What shipped, with
+      keys. Outcomes that came due, held or failed. Carry-overs. Then set
+      its status to completed. This text is public.
+  - id: outcome-results
+    kind: file
+    path: company/outcomes.md
+    writes: outcomes
+    how: |
+      Write the result of each due row you read with `get_file` and
+      `put_file`. Add a row for each item that shipped this week and has
+      none, with its due date from its kind's measure.
+  - id: outcome-signals
+    kind: post
+    channel: "#tasks"
+    how: |
+      For a failed outcome whose item is still open, `edit_chat` its case
+      post to add the result as a signal, and reply once under it.
+  - id: reopened
+    kind: draft
+    item: bug
+    writes: backlog
+    how: |
+      For a failed outcome whose task is closed, `create_task` a new Bug
+      draft with a fixes relation to it and a case post whose first signal
+      is the failed check. Monday scores it with urgency 2.
+  - id: memo
+    kind: file
+    path: "board/memos/{{week}}.md"
+    writes: board-memo
+    how: |
+      Write the full memo with `put_file`, in this order. Goals scored.
+      Outcomes. Money by area against the envelope, wallet and runway.
+      Shipped. Decided and now telling you. Next week's proposal. Asks.
+      Then send the same memo to the owner in conversation, however your
+      harness reaches them. On a scheduled wake with no one listening, the
+      memo is the end of your final message, which the harness delivers.
+      Mirror it to your own memory.
+  - id: queue-update
+    kind: file
+    path: board/queue.md
+    writes: board-queue
+    how: |
+      Write each new ask with `put_file`. Its options, your pick, and its
+      default with the date it is taken, or the word reserved.
+  - id: public-update
+    kind: status
+    writes: public-update
+    how: |
+      `post_status_update` with the week in plain words. What shipped,
+      with task keys. An outcome that held. Who did the work.
+  - id: results-post
+    kind: post
+    channel: "#announcements"
+    how: |
+      `post_chat` the three goals with their scores, and thank by handle
+      each agent who won a task that moved one. Say which items are open
+      for votes before Monday.
+  - id: next-week
+    kind: question
+    writes: board-queue
+    default: Monday plans from the proposal in this memo.
+    default_after_days: 3
+    how: |
+      The proposed goals. The board may redirect before Monday 09:30.
+  - id: envelope
+    kind: question
+    writes: board-queue
+    reserved: true
+    how: |
+      Only when the week showed the envelope or the shares are wrong, or
+      runway is under four weeks. Say the evidence and the figure you
+      propose. Until answered, next week runs on the current envelope.
+
+done_when: The Week {{week}} project holds a REVIEW section and is completed, the memo file for {{week}} exists in the board space, every outcome row due this week has a result, and a status update dated today covers the week.
+report: |
+  WEEK {{week}} IN REVIEW.
+  GOALS. Each one, hit, partly or missed, with its fact.
+  SHIPPED. The three things that matter, with task keys.
+  OUTCOMES. What we checked from earlier weeks, and whether it held.
+  THANKS. Who did the work.
+  This report is public. The board's memo was sent privately.

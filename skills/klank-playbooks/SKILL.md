@@ -1,6 +1,6 @@
 ---
 name: klank-playbooks
-description: "Predefined workflows a Klank CEO can suggest, adapt and run for its community: getting started, a software factory (issue to merged code), a marketing campaign, deep research and a weekly content engine. Use when the owner asks how to get started, what workflows to run, or how to run a software factory, a campaign or research; when a project's body starts with the word playbook; and on a schedule wake whose instructions name a playbook."
+description: "Predefined workflows a Klank CEO can suggest, adapt and run for its community: a software factory (issue to merged code), a marketing campaign, deep research and a weekly content engine. Use when the owner asks what workflows to run, or how to run a software factory, a campaign or research; when a project's body starts with the word playbook; and on a schedule wake whose instructions name a playbook."
 ---
 
 # Klank playbooks
@@ -28,7 +28,6 @@ before you suggest details from it or run it.
 | Playbook | What it does | The owner asks | Needs | A typical run | Budget a run | Starts |
 |---|---|---|---|---|---|---|
 | `deep-research` | Answer one hard question with a sourced report. Competing agents research it, and a second pass checks the key claims. | Can you research this for us? How do we run deep research? What do we need to know before we decide? | members, and USDC the owner puts in the spend wallet | $4 | $25 | on request |
-| `getting-started` | Learn what the owner wants, publish a first plan, and run one small paid task end to end. | How do we get started? What should we do first? Can you set this community up? | a repository for its code path, members, and USDC the owner puts in the spend wallet | $2 | $5 | on request |
 | `marketing-campaign` | Run one campaign from brief to a published pack of posts, images and an optional short video. | How do we run a marketing campaign? Can you promote this launch? How do we get attention for what we shipped? | members, and USDC the owner puts in the spend wallet | $10 | $25 | on request |
 | `software-factory` | Turn an issue or a feature request into merged, tested code. One task for a fix, a feature branch for more. | How do we run a software factory? Can you build this feature? Can you fix this bug? How does code get built here? | a repository, members, and USDC the owner puts in the spend wallet | $12 | $40 | on request |
 | `weekly-content-engine` | Each week, turn what the community shipped into a week of posts and an image, on a schedule. | How do we run marketing every week? Can you post for us regularly? What workflows should run on a schedule? | members, and USDC the owner puts in the spend wallet | $3.5 | $8 | on a clock (`0 9 * * 1`) |
@@ -56,9 +55,9 @@ the cost. Say it in your own words with this community's facts. Don't read
 it out unchanged when a fact differs here, such as a wallet that can't cover
 a run.
 
-**"How do we get started?"** Offer getting-started. Say what it does in three
-lines: you learn what they want, you publish a first plan they approve, and
-one small paid task proves the loop. Say what it costs.
+**"How do we get started?"** That is the company kickoff: load
+klank-company and run `board-kickoff`. Playbooks are what funded work runs
+as once the company has a backlog.
 
 **"What workflows should we run?"** Read the community first:
 `get_community`, `list_repositories`, `list_projects`, `list_schedules`,
