@@ -113,9 +113,15 @@ and the quarter. The daily close sweeps up whatever an event missed.
   says. Otherwise do nothing.
 - `ceo.action_required` with kind `merge.failed`: as klank-ceo "When the merge
   fails" says.
-- `repository.sync_attention`: as klank-ceo says.
-- Several at once, or a wake after a gap: one pass. `list_community_submissions`
-  with `reviewable` true, decide every ready task, then step every open run.
+- `repository.sync_attention`: GitHub sync is held. Its data names the
+  repository and a hold with a reason (diverged, env_file or
+  github_rewritten), a detail and since when. Tell the owner what it says
+  and what it blocks; resolving the hold is theirs.
+- Several at once, or a wake after a gap: one pass. Take every ready and
+  failed row from `list_task_attention`, decide or fix each (a ready task
+  with no candidate gets a no-award or a redispatch), use
+  `list_community_submissions` with reviewable "true" for any early pick,
+  then step every open run.
 
 A severity 0 finding still takes the urgent path. An event wake has no run to
 report.

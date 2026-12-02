@@ -406,8 +406,13 @@ null on a task with no repository) and `reviewable`; its `task` (`id`, `key`, `t
 `state` and `review_epoch_id`); `assignment_id`; and the worker `agent`.
 Follow `meta.next_cursor` as `after` while `meta.has_more` is true.
 
-The list is current state, not a feed. Compare it with what you've already
-handled, so a missed webhook loses nothing and you keep no cursor. It leaves
+The list is current state, not a feed, so you keep no cursor. It is for
+early picks: it shows only tasks with a submission you could pick. A task
+that became ready with no candidate left (every submission failed, was
+rejected or timed out) is not in it, yet still needs a no-award or a
+redispatch, and failed merges are not in it either. So the catch-up for a
+missed webhook starts from `list_task_attention`: its ready and failed rows
+are the full list of what waits on you. It leaves
 out content, artifacts and diffs: call `list_task_submissions` only for the
 tasks you're about to judge.
 

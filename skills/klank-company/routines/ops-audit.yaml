@@ -167,7 +167,8 @@ decide: |
       to check it next month.
   12. Webhooks. If a group guidance says the owner wanted on is off, or the
       master switch is off, tell the owner what it costs them: decisions
-      wait for the next scheduled wake. Changing the setting is theirs.
+      wait for your next inbox poll, and early winners are missed.
+      Changing the setting is theirs.
   13. Fund nothing. A Chore item carries the smallest reward Klank takes,
       $0.01, and is never planned, so it holds nothing. You
       do it yourself on a later wake with time to spare, oldest first, and

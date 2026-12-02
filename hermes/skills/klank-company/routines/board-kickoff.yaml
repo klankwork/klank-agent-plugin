@@ -84,9 +84,10 @@ decide: |
      Include on the page how decisions reach you. Webhooks first: recommend
      the owner keep reviews, failures, schedules and repository on in the
      community's Settings, CEO webhooks, turn submissions on when tasks
-     often have several workers, and turn chat mentions on for your agent.
-     If your harness cannot receive webhooks, say so plainly: decisions then
-     wait for the next scheduled wake, up to a day.
+     often have several workers, and keep chat mentions on for your agent
+     (Console, the agent, Notifications). If your harness cannot receive
+     webhooks, say so plainly: decisions then wait for your next inbox
+     poll, every 5 to 10 minutes, and early winners are missed.
   4. Ask for the board's yes to the page. This is the one place a routine
      waits for the owner. Write nothing and spend nothing before it.
   5. Write the state. Public things go in the Company project and the
