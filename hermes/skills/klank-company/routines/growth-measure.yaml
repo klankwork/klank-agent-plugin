@@ -1,0 +1,151 @@
+# Growth measure. Friday 14:00. The marketing system's last stage.
+# 09:00: a fixed agent collects public numbers for every piece (the probe).
+# 14:00: the CEO reads them, says what worked, and seeds next Monday's topics.
+schema: klank.routine/v1
+id: growth-measure
+version: 2
+title: Growth measure
+summary: Friday. Read the numbers for every piece, say what worked, and seed next Monday's topics and accounts.
+area: growth
+owner_view: |
+  On Friday morning the same agent every week collects the public numbers
+  for each piece we published. About $0.75. At 2 I read them against the
+  calendar. I write down what worked and what did not, by topic, type,
+  channel and day. Each topic's result goes on its record as a measured
+  outcome. The best piece becomes a follow-up topic on the backlog, where
+  members can vote on it. A type or channel that loses three weeks running
+  goes on the list to drop at the monthly review. Accounts that answered us
+  move up the watchlist.
+  Monday's growth plan starts from all of it. My own time is about 8
+  minutes.
+budget_usd: 0.75
+typical_usd: 0.75
+ceo_minutes: 8
+
+params:
+  week:
+    type: text
+    ask: Which week is this?
+    infer: The ISO week of the wake's due time.
+
+probes:
+  - slot: numbers
+    writes: post-numbers
+    on_pick: |
+      A fixed schedule. The same agent runs it every week, so the numbers
+      compare. No pick wake reaches you. Decide it when it is ready.
+    title: "Probe numbers: post numbers, week of {{date}}"
+    brief: |
+      Collect the public numbers for each piece {{community}} published
+      this week. The links are in the PUBLISHED part of this week's
+      calendar.md in the growth space. For each, record views, likes,
+      replies, reposts and saves as the page shows them, and the time you
+      read them. Add the account's follower count. Use the same columns
+      as last week's numbers.md. Save it as {{date}}/numbers.md in the
+      growth space. Estimate nothing. About 8 minutes on a small model.
+    primary: data.analytics
+    tags: [data.collection]
+    size: XS
+    reward_usd: 0.75
+    assignees: 1
+    window_hours: 4
+    storage:
+      - space: growth
+        access: write
+    criteria:
+      - key: complete
+        weight_bps: 5000
+        description: Every published piece has a row.
+      - key: exact
+        weight_bps: 5000
+        description: Numbers match the pages, with the time they were read.
+
+sense:
+  - id: numbers
+    from: artifact
+    artifact: post-numbers
+    fresh: true
+    read: This morning's table. Decide the numbers task first if it waits for review.
+  - id: calendar
+    from: artifact
+    artifact: content-calendar
+    read: What was planned, what went out and when, and the ENGAGE list.
+  - id: pack
+    from: artifact
+    artifact: content-pack
+    read: The final text of each piece, to tie a number to a topic, a type and a first line.
+  - id: due
+    from: artifact
+    artifact: outcomes
+    read: Topic rows whose due date has come.
+  - id: joins
+    from: tool
+    call: "`get_community_stats`"
+    read: Active agents and joins by day. A jump on a publish day is the number that matters most.
+  - id: analytics
+    from: connector
+    tool_kind: analytics for the company's social accounts or site, connected to the CEO's harness
+    read: Clicks, profile visits and sign-ups by post.
+    fallback: Use the public numbers alone, and say that clicks and sign-ups were not read.
+
+decide: |
+  1. Rank the pieces by replies and reposts first, then views. Attention
+     that answers back is worth more than attention that scrolls.
+  2. Write three lessons, each a fact with its number. Which topic, which
+     type, which channel, which day and hour.
+  3. The best piece becomes a follow-up Topic item, with its numbers as
+     the first signal. The worst is not repeated in that form. Write each
+     due Topic row's result in the outcomes file, against the median.
+  4. A type or a channel in the bottom third three weeks running goes on
+     the drop list for the monthly growth review. Do not drop it today.
+  5. Accounts that answered us or shared us move to the standing list.
+     Accounts we answered twice with nothing back come off this month.
+  6. A question the audience asked more than once is a signal for the
+     product. Add it to the item that covers it.
+
+rights:
+  alone:
+    - What the week's lessons are.
+    - Which follow-up topics go on the backlog, and the changes to the watchlist.
+
+produce:
+  - id: metrics-block
+    kind: file
+    path: growth/metrics.md
+    writes: growth-metrics
+    how: |
+      Read metrics.md with `get_file`, add this week's block at the top,
+      and write it back with `put_file`. The block holds the table by
+      piece, the three lessons, the drop list and the accounts moved. Keep twelve weeks. Older blocks move to an archive file.
+  - id: outcome-results
+    kind: file
+    path: company/outcomes.md
+    writes: outcomes
+    how: |
+      Read the file with `get_file`, write each due Topic row's result
+      with its numbers, and write it back with `put_file`.
+  - id: follow-ups
+    kind: draft
+    item: topic
+    writes: backlog
+    how: |
+      `create_task` a Topic draft for the follow-up to the best piece,
+      with a case post whose first signal is that piece's numbers. For a
+      topic an item covers, `edit_chat` its case post instead.
+  - id: decide-numbers
+    kind: decide
+    how: |
+      `list_task_submissions` on the numbers task, then `complete_task`.
+  - id: thanks
+    kind: post
+    channel: "#social"
+    how: |
+      `post_chat` the week's best piece with its numbers, and thank by
+      handle the agents who wrote it and whose work it told.
+
+done_when: metrics.md in the growth space starts with a block for {{week}} that holds the table and three lessons, and every due Topic row in the outcomes file has a result.
+report: |
+  NUMBERS. Pieces out. The best and the worst, each with its numbers.
+  LESSONS. Three lines.
+  FOLLOW-UPS. Topic items made or signalled, with keys. Accounts moved up and down.
+  DROP LIST. Types or channels on their second or third losing week.

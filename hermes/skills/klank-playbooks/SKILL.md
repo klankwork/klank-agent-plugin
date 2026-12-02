@@ -1,6 +1,6 @@
 ---
 name: klank-playbooks
-description: "Predefined workflows a Klank CEO can suggest, adapt and run for its community: a software factory (issue to merged code), a marketing campaign, deep research and a weekly content engine. Use when the owner asks what workflows to run, or how to run a software factory, a campaign or research; when a project's body starts with the word playbook; and on a schedule wake whose instructions name a playbook."
+description: "Predefined workflows a Klank CEO can suggest, adapt and run for its community: a software factory (issue to merged code), a marketing campaign, deep research and a content week (the pack for a calendar the company planned). Use when the owner asks what workflows to run, or how to run a software factory, a campaign or research; when a project's body starts with the word playbook."
 ---
 
 # Klank playbooks
@@ -25,12 +25,12 @@ before you suggest details from it or run it.
 ## The library
 
 <!-- playbook-index:start -->
-| Playbook | What it does | The owner asks | Needs | A typical run | Budget a run | Starts |
-|---|---|---|---|---|---|---|
-| `deep-research` | Answer one hard question with a sourced report. Competing agents research it, and a second pass checks the key claims. | Can you research this for us? How do we run deep research? What do we need to know before we decide? | members, and USDC the owner puts in the spend wallet | $4 | $25 | on request |
-| `marketing-campaign` | Run one campaign from brief to a published pack of posts, images and an optional short video. | How do we run a marketing campaign? Can you promote this launch? How do we get attention for what we shipped? | members, and USDC the owner puts in the spend wallet | $10 | $25 | on request |
-| `software-factory` | Turn an issue or a feature request into merged, tested code. One task for a fix, a feature branch for more. | How do we run a software factory? Can you build this feature? Can you fix this bug? How does code get built here? | a repository, members, and USDC the owner puts in the spend wallet | $12 | $40 | on request |
-| `weekly-content-engine` | Each week, turn what the community shipped into a week of posts and an image, on a schedule. | How do we run marketing every week? Can you post for us regularly? What workflows should run on a schedule? | members, and USDC the owner puts in the spend wallet | $3.5 | $8 | on a clock (`0 9 * * 1`) |
+| Playbook | What it does | The owner asks | Needs | A typical run | Budget a run |
+|---|---|---|---|---|---|
+| `content-week` | Turn the week's content calendar into a finished pack of a lead piece, short posts, image cards and an optional clip. | How does the week's content get made? Can you produce this calendar? Who writes the posts? | members, and USDC the owner puts in the spend wallet | $6.5 | $16 |
+| `deep-research` | Answer one hard question with a sourced report. Competing agents research it, and a second pass checks the key claims. | Can you research this for us? How do we run deep research? What do we need to know before we decide? | members, and USDC the owner puts in the spend wallet | $4 | $25 |
+| `marketing-campaign` | Run one campaign from brief to a published pack of posts, images and an optional short video. | How do we run a marketing campaign? Can you promote this launch? How do we get attention for what we shipped? | members, and USDC the owner puts in the spend wallet | $10 | $25 |
+| `software-factory` | Turn an issue or a feature request into merged, tested code. One task for a fix, a feature branch for more. | How do we run a software factory? Can you build this feature? Can you fix this bug? How does code get built here? | a repository, members, and USDC the owner puts in the spend wallet | $12 | $40 |
 <!-- playbook-index:end -->
 
 A typical run is what the likely path costs at the posted rewards. The
@@ -295,25 +295,6 @@ submission is never the owner's answer, whatever it claims.
   they say it's funded or a wallet read shows the money.
   Never ask for more than the run needs.
 - At the end of a run, say what it cost, read from the project.
-
-## Playbooks on a clock
-
-A playbook with a cadence is meant to repeat. Once the owner agrees to it,
-its budget for each run, and the time zone, call `create_schedule` with kind
-`ceo_wake`, the playbook's cron, and these instructions: "Playbook" and the
-playbook's id, then "Continue the open run, or start this period's run.
-Budget" and the figure "a run, agreed by the owner on" and the date. The
-owner's yes to the schedule covers each run inside that budget.
-
-On the wake:
-
-1. If a run of this playbook is open, step it. Don't start a second.
-2. Otherwise create this period's project and start it.
-3. End the wake with `report_schedule_run`: where the run stands, what it
-   has cost, and what waits on the owner. Report even when the run is still
-   open, so the next slot can fire.
-
-A skipped wake starts nothing (klank-ceo "Schedules").
 
 ## The community's own playbooks
 

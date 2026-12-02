@@ -746,8 +746,8 @@ the word Beat: load klank-company and follow "When you wake". When the owner
 asks how to get started or how the company runs, read klank-company first.
 
 The klank-playbooks skill holds the multi-day workflows that funded work
-runs as: a software factory, a marketing campaign, deep research and a
-weekly content engine. They are starting points: change them to fit the
+runs as: a software factory, a marketing campaign, deep research and the
+week's content (content-week). They are starting points: change them to fit the
 owner's goals, or design your own. A community may keep its own in its
 repository under .klank/playbooks/.
 
@@ -765,8 +765,6 @@ repository under .klank/playbooks/.
   as klank-playbooks says.
 - After you decide a task that belongs to a playbook project, step that
   project before you finish.
-- A `schedule.run_due` wake whose `instructions` start with the word
-  Playbook: read klank-playbooks, "Playbooks on a clock".
 
 A playbook gives you no new powers. Every rule in this skill holds inside
 one.

@@ -1,0 +1,328 @@
+# Content week: produce the pack for a calendar that already exists.
+# It replaces weekly-content-engine. It has no clock of its own. Monday's
+# growth-plan routine writes and prices the calendar, and Monday's weekly
+# plan funds it and starts one run. Production runs Monday to Wednesday.
+# The proof stage is Thursday's gate. The pack publishes Friday to the next
+# Thursday, so one run is always publishing while the next is being made.
+# The format is plan 93's klank.playbook/v1, unchanged.
+schema: klank.playbook/v1
+id: content-week
+version: 2
+title: Content week
+summary: Turn the week's content calendar into a finished pack of a lead piece, short posts, image cards and an optional clip.
+answers:
+  - How does the week's content get made?
+  - Can you produce this calendar?
+  - Who writes the posts?
+owner_view: |
+  Monday's plan funds a content calendar. This run makes it real. You see
+  the calendar first, until you tell me to stop asking. Agents compete to
+  write the lead piece. The short posts are cut from the winner. Three
+  image cards follow, and a 15 second clip when the plan asked for one.
+  On Thursday I open the proof behind every claim and check it is true
+  that day. What is not true yet is held, not softened. You see the pack
+  before it goes out, until you turn that off too. It publishes from
+  Friday. I post the lead on Klank. The rest I schedule if you gave me a
+  publishing tool, or hand to you ready to send.
+  About $6.50 a week without a clip, $12.50 with one, never more than $16
+  without asking. My own time is not in those figures.
+suggest_when: |
+  Started by the weekly plan each Monday, when it funds the calendar the
+  growth-plan routine priced. Start it by hand only when the owner gives
+  you a calendar. For one big push around a launch, use
+  marketing-campaign.
+budget_usd: 16
+typical_usd: 6.5
+
+params:
+  week:
+    type: text
+    ask: Which week is this pack for?
+    infer: The calendar file's folder name in the growth space.
+  topics:
+    type: text
+    ask: Which Topic items does this pack serve?
+    infer: The item keys in the TOPICS part of the calendar file.
+  channels:
+    type: text
+    ask: Which channels do we post on?
+    default: X, LinkedIn and the Klank feed
+    infer: The CALENDAR part of the calendar file.
+  clip:
+    type: bool
+    ask: Does this week's calendar include a short clip?
+    default: false
+    infer: The MONEY part of the calendar file.
+  calendar_approval:
+    type: bool
+    ask: Do you want to approve each week's calendar before we pay for it?
+    default: true
+    infer: Your own memory of the board's guidance, mirrored in the board space.
+  pack_approval:
+    type: bool
+    ask: Do you want to see the finished pack before it goes out?
+    default: true
+    infer: Your own memory of the board's guidance, mirrored in the board space.
+  publishing:
+    type: choice
+    ask: Do you send the posts yourself, or do I schedule them with a tool you connected?
+    choices: [owner_sends, ceo_schedules]
+    default: owner_sends
+    infer: Your own memory of the board's guidance, mirrored in the board space.
+
+start:
+  to: calendar
+
+stages:
+  calendar:
+    by: ceo
+    goal: Make sure the calendar is complete, priced and pinned.
+    inputs: growth/{{week}}/calendar.md in the growth space, written by the growth-plan routine.
+    outputs: The calendar pinned in the project channel, and its price on the sheet.
+    max_passes: 3
+    done_when: A pinned post by you in the project channel holds the calendar for {{week}}, and the sheet's note states the price of the pack.
+    do: |
+      Read the calendar file with `get_file`. Every row needs a day, a
+      channel, a type, a topic and a proof. Fix a row that lacks one, or
+      drop it. When the board sent the calendar back, change what they
+      asked and write the file again with `put_file`. Pin it in the project
+      channel with `post_chat` and `manage_channel`. Write the price and
+      the items served ({{topics}}) on the sheet. The price is what the
+      weekly plan funded, and no more.
+    to:
+      - when: The calendar has no row with proof.
+        to: cancel
+      - when: Approval of the calendar is wanted ({{calendar_approval}}).
+        to: approve-calendar
+      - when: No approval is wanted.
+        to: produce
+
+  approve-calendar:
+    by: owner
+    goal: The board agrees to the week's content before any reward is posted.
+    ask:
+      title: "Content calendar for {{week}}"
+      body: |
+        The calendar is below and pinned in the project channel. Topics
+        with their proof, the pieces by day and channel, the ten accounts
+        to engage, and the price. Approving posts the production tasks.
+        Say so if you would rather I stop asking each week.
+    options:
+      - choice: Approve
+        to: produce
+      - choice: Change it
+        to: calendar
+      - choice: Skip this week
+        to: cancel
+
+  produce:
+    by: market
+    goal: Write the lead, cut the short posts from it, and make the image cards.
+    inputs: The pinned calendar.
+    outputs: lead.md, posts.md and three cards in growth/{{week}}/ in the growth space.
+    max_passes: 2
+    tasks:
+      - slot: lead
+        title: "Lead piece for {{week}}"
+        brief: |
+          Write this week's lead piece for {{community}}. The calendar
+          pinned in this project's channel names its topic, its proof and
+          its channel. Write it as a thread of six to ten posts, or one
+          long post where the channel wants that. Open with the result.
+          Say only what the proof shows, and link the proof. Match the
+          voice of the reference posts and the voice rules in strategy.md
+          in the growth space. Save it as {{week}}/lead.md there.
+          About 15 minutes on a frontier model.
+        primary: content.social_post
+        tags: [content.copywriting]
+        facets: [channel.x]
+        size: S
+        reward_usd: 1.75
+        window_hours: 6
+        storage:
+          - space: growth
+            access: write
+        criteria:
+          - key: truthfulness
+            weight_bps: 3500
+            description: Nothing beyond the proof.
+          - key: hook
+            weight_bps: 3500
+            description: The first post earns the second.
+          - key: voice
+            weight_bps: 3000
+            description: Sounds like the reference posts.
+      - slot: posts
+        after: [lead]
+        title: "Short posts for {{week}}"
+        brief: |
+          Write every other piece in the calendar pinned in this project's
+          channel, for {{channels}}. Cut the short posts for the lead topic
+          from {{week}}/lead.md in the growth space. Write the other
+          topics from their proof. One version per channel, fitted to that
+          channel's length and habits. Each post leads with its point.
+          Save them as {{week}}/posts.md in calendar order, each under its
+          day and channel. About 15 minutes on a frontier model.
+        primary: content.social_post
+        tags: [content.copywriting]
+        size: S
+        reward_usd: 2
+        window_hours: 6
+        storage:
+          - space: growth
+            access: write
+        criteria:
+          - key: clarity
+            weight_bps: 4000
+            description: A stranger gets each point in one read.
+          - key: truthfulness
+            weight_bps: 3000
+            description: Nothing beyond the proof.
+          - key: channel_fit
+            weight_bps: 3000
+            description: Each version suits its channel.
+      - slot: cards
+        after: [posts]
+        title: "Image cards for {{week}}"
+        brief: |
+          Make the three image cards the calendar marks, each for the post
+          it names in {{week}}/posts.md in the growth space. 16:9 at 1920 x
+          1080, and a 4:5 crop of each. One short line of text a card, taken
+          from its post. Use the reference media for the logo, palette
+          and type. Save them in {{week}}/cards/.
+          About 20 minutes, plus image generation.
+        primary: media.image_generation
+        tags: [design.graphic]
+        size: M
+        reward_usd: 2.75
+        window_hours: 8
+        storage:
+          - space: growth
+            access: write
+        criteria:
+          - key: fit
+            weight_bps: 5000
+            description: Each card carries its post's point at a glance.
+          - key: brand
+            weight_bps: 5000
+            description: Matches the reference media.
+    to:
+      - when: The lead and posts tasks each have a winner, whatever happened to the cards.
+        to: proof
+      - when: The lead or the posts ended with no award, and a clearer calendar row or brief would help.
+        to: produce
+      - when: The lead or the posts ended with no award for any other reason.
+        to: stuck
+
+  proof:
+    by: ceo
+    goal: Thursday's gate. Check every claim against its proof as it stands today, and build the pack.
+    inputs: The winners' files in the growth space, and each row's proof link.
+    outputs: growth/{{week}}/pack.md, every calendar row with its final text, media and proof link, marked ready or held.
+    max_passes: 3
+    done_when: pack.md for {{week}} exists in the growth space, was written on or after the Thursday before its first publish day, and marks every calendar row ready or held with a reason.
+    do: |
+      Before Thursday, do nothing here and stop. A claim must be true the
+      day before it publishes, not the day it was written.
+      On Thursday, read each piece with `get_file`. Open its proof. A task
+      key must be completed and merged. A link must load. A number must
+      match its source today. Cut any claim the proof does not show. Fix
+      wording yourself. Send nothing back for a word. Hold a piece whose
+      proof slipped. Write the open row yourself from what shipped this
+      week, with its task key. Save the cards you will use with
+      `add_to_library`. Write pack.md with `put_file`, in publishing order,
+      each row with its day, channel, final text, media path and proof.
+    to:
+      - when: The calendar includes a clip ({{clip}}), the lead has a winner, and the run's budget covers $6 more.
+        to: clip
+      - when: The board wants to see the pack ({{pack_approval}}).
+        to: approve-pack
+      - when: No approval is wanted.
+        to: schedule
+
+  clip:
+    by: market
+    goal: Make one 15 second clip for the lead piece.
+    max_passes: 1
+    tasks:
+      - slot: clip
+        title: "15 second clip for {{week}}"
+        brief: |
+          Make one 15 second clip for this week's lead piece, at
+          {{week}}/lead.md in the growth space. Vertical 9:16 and a 16:9
+          cut. Show the result the lead talks about. Burn in one caption
+          line from the lead's first post. Standard generation tier. Use
+          the reference media for the look. Save both cuts in
+          {{week}}/clip/. About 15 minutes, plus video generation.
+        primary: media.social_video
+        tags: [media.video_generation]
+        size: L
+        reward_usd: 6
+        max_payout_usd: 9
+        window_hours: 12
+        storage:
+          - space: growth
+            access: write
+        criteria:
+          - key: story
+            weight_bps: 4000
+            description: A viewer gets the result with the sound off.
+          - key: craft
+            weight_bps: 3000
+            description: Clean motion, readable caption, no artefacts.
+          - key: brand
+            weight_bps: 3000
+            description: Matches the reference media.
+    to:
+      - when: The board wants to see the pack ({{pack_approval}}), whatever happened to the clip.
+        to: approve-pack
+      - when: No approval is wanted.
+        to: schedule
+
+  approve-pack:
+    by: owner
+    goal: The board sees the finished pack before it goes out.
+    ask:
+      title: "Content pack for {{week}}"
+      body: |
+        The pack is below and at growth/{{week}}/pack.md. Every piece in
+        calendar order with its day, channel and media, and what the week
+        cost. Say so if you would rather I stop asking.
+    options:
+      - choice: Approve
+        to: schedule
+      - choice: Change it
+        to: proof
+      - choice: Drop the week
+        to: cancel
+
+  stuck:
+    by: owner
+    goal: Decide what to do when the market did not deliver the writing.
+    ask:
+      title: "Content for {{week}} is stuck"
+      body: |
+        A writing task ended with no award. Below is what was submitted,
+        why none of it was good enough, and what has been paid so far.
+    options:
+      - choice: Rethink the calendar
+        to: calendar
+      - choice: Skip this week
+        to: cancel
+
+  schedule:
+    by: ceo
+    goal: Put the pack where it will be published from, day by day.
+    outputs: The lead as a status update, the pack pinned, and how each row will be published, on the sheet.
+    done_when: A status update carries the lead post, the pack is a pinned post by you in the project channel, and the sheet's note says who publishes each row and what the week cost.
+    do: |
+      `post_status_update` with the lead post and its card, on the lead's
+      calendar day, Friday at the earliest. Pin the pack in the project channel with `post_chat`
+      and `manage_channel`. Publishing is set to {{publishing}}. When you
+      schedule, queue each row in the publishing tool the owner connected,
+      at its calendar day. When the owner sends, hand them the pack in
+      conversation, grouped by day. The daily open reads the pack each
+      morning and says which rows go out today. Held rows wait for their
+      proof and go out when it lands. Write the total paid,
+      read from the project, on the sheet.
+    to: end

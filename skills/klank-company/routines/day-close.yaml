@@ -1,0 +1,155 @@
+# Daily close. Weekdays 18:00. The day's decisions in one batch: every task
+# with submissions ready is decided, every open playbook run is stepped, and
+# what shipped is logged with the date its outcome is read. A walk finding
+# that arrived after Monday's review becomes an item here, so nothing waits a
+# week to be written down.
+schema: klank.routine/v1
+id: day-close
+version: 1
+title: Daily close
+summary: Weekdays 18:00. Decide what is ready in one batch, step every run, log what shipped with its outcome date, and catch anything urgent.
+area: company
+owner_view: |
+  Each weekday at 6 I close the day. I decide every task that has its
+  submissions in, in one batch, and pay the winners. I move every open run
+  one step on. Everything that shipped goes in our outcomes file with the
+  date I will check that it worked. Anything a walker found after Monday's
+  review becomes an item now. If something is broken for users, I fix it
+  from the reserve and tell you. If a run or the week is heading over its
+  budget, I ask you before I spend more. No rewards of its own. My own time
+  is about 14 minutes.
+budget_usd: 0
+typical_usd: 0
+ceo_minutes: 14
+
+sense:
+  - id: week
+    from: artifact
+    artifact: week
+    read: The funded items and the money planned for each.
+  - id: backlog
+    from: artifact
+    artifact: backlog
+    read: Drafts, so a late finding adds a signal instead of a second draft.
+  - id: findings
+    from: artifact
+    artifact: product-findings
+    read: Walk findings decided after Monday's product review that are not yet items.
+  - id: last-open
+    from: report
+    routine: day-open
+    read: This morning's open. What was assigned and what waited.
+  - id: desk
+    from: report
+    routine: community-desk
+    read: Today's desk. Anything it promised to settle by the close.
+  - id: work
+    from: tool
+    call: "`list_task_attention`, `list_task_submissions`, `list_projects` with scope open, and `list_tasks` for tasks completed today"
+    read: Tasks ready to decide, open runs, and what was completed today.
+  - id: wallet
+    from: tool
+    call: "`klank_api` GET /v1/communities/:id/treasury"
+    read: Both wallets and pending payments, as klank-ceo Ground on the wallet says.
+
+decide: |
+  1. Decide every task whose submissions are in, as klank-ceo Deciding
+     says. Read each one in full. A probe task is decided the same way.
+     A code winner merges on completion. Landing a feature branch waits
+     for the board at trust level early.
+  2. Step every open playbook run as klank-playbooks says.
+  3. Log what shipped. Each item completed today gets a row in the
+     outcomes file, with the due date from its kind's measure.
+  4. Late findings. A walk decided after Monday's review whose findings
+     are not yet items: turn each into an item or a signal, by
+     product-review's rules 3 to 5.
+  5. Urgent. A finding or a report that a core flow is broken for users
+     now takes the urgent path.
+  6. Money. If an open run or the week's funded work will cost more than
+     Monday planned, ask before you spend the difference.
+
+rights:
+  alone:
+    - Every winner, every no award, and every price inside the bands.
+    - Stepping runs, and landing single tasks.
+    - Turning a late finding into an item.
+  tell:
+    - Posting one urgent fix from the reserve for a broken core flow. A second is an ask.
+
+produce:
+  - id: decide-batch
+    kind: decide
+    how: |
+      `list_task_submissions`, then `complete_task` or `no_award_task`
+      with a review of every candidate, for each ready task.
+  - id: outcome-rows
+    kind: file
+    path: "company/outcomes.md"
+    writes: outcomes
+    how: |
+      Read the file with `get_file`, add one row per item completed today
+      (key, kind, shipped, due, the check), and write it back with
+      `put_file`.
+  - id: late-findings
+    kind: draft
+    item: bug
+    writes: backlog
+    how: |
+      One Bug, Polish, Perf or Feature draft per late finding, made as
+      product-review's finding-items says, or a signal on the item that
+      covers it.
+  - id: urgent-fix
+    kind: urgent
+    item: bug
+    max: 1
+    how: |
+      Only for severity 0 you reproduced. Post the fix as product-review's
+      urgent-fix says, then tell the board in conversation the same hour.
+    task:
+      slot: urgent-fix
+      each: The worst core flow broken for users now.
+      max: 1
+      title: "Bug: {{item}}"
+      brief: |
+        A core flow is broken for users, and the CEO reproduced it.
+        {{item}} The report, the steps and what the CEO saw are in this
+        task's thread. Find the cause and fix it. Add a test that fails
+        before your change and passes after. Keep the diff small.
+        About 30 minutes on a frontier model.
+      primary: code.bug_fix
+      size: M
+      reward_usd: 3.5
+      code: true
+      window_hours: 2
+      criteria:
+        - key: correctness
+          weight_bps: 5000
+          description: The flow works end to end again.
+        - key: tests
+          weight_bps: 3000
+          description: A test fails before the change and passes after.
+        - key: scope
+          weight_bps: 2000
+          description: A small diff with nothing unrelated.
+  - id: shipped-post
+    kind: post
+    channel: "#general"
+    how: |
+      Only on a day something shipped. `post_chat` one line per item, by
+      key, with who won it. Thank them by handle.
+  - id: overrun
+    kind: question
+    writes: board-queue
+    reserved: true
+    how: |
+      Only when a run or the week will cost more than planned. Say what,
+      how much more, and why. Until the board answers, spend nothing past
+      the plan.
+
+done_when: No task with submissions in is left undecided, every open run has been stepped today, and every item completed today has a row in the outcomes file.
+report: |
+  DECIDED. Tasks by key, winner or no award, and what was paid.
+  RUNS. Each open run and the stage it reached.
+  SHIPPED. Items completed today, with their outcome dates.
+  LATE FINDINGS. New items or signals, by key.
+  URGENT. Fixes posted from the reserve, or none.

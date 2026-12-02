@@ -56,7 +56,17 @@ sense:
   - id: outcomes
     from: artifact
     artifact: outcomes
-    read: Rows due this week. You read each check now.
+    read: Rows due this week. Product's and growth's are already filled in by Monday's walk and Friday's measure. Read the rest now.
+  - id: growth
+    from: artifact
+    artifact: growth-metrics
+    fresh: true
+    read: This afternoon's block. The lessons and the best piece.
+
+  - id: product
+    from: artifact
+    artifact: product-health
+    read: Monday's pin. Flows passing, defects open, fixes that held.
   - id: people
     from: artifact
     artifact: people
@@ -65,6 +75,10 @@ sense:
     from: report
     routine: community-desk
     read: The week's five pulse reports. Items made, hot cases, moderation.
+  - id: closes
+    from: report
+    routine: day-close
+    read: The week's five close reports. What shipped each day.
   - id: facts
     from: tool
     call: "`list_tasks` for tasks completed or given no award this week, `list_task_submissions` on each for its winner, `list_projects` and `get_community_stats`"
@@ -84,7 +98,8 @@ decide: |
   2. Outcomes. For each row due this week that has no result, read its
      check now and write held or failed. Report every one, good and bad.
      An outcome is a signal. A failed one goes onto its item's case post,
-     or makes a new item. A good one is thanked in the results post.
+     or makes a new item. A good one goes onto a Topic's case post, and is
+     thanked in the results post.
   3. Money, for the memo only. Paid plus open rewards by area, against the
      envelope and shares. The cost of each outcome that held. Any area
      that used under half its money, and why.
@@ -171,7 +186,8 @@ produce:
     writes: public-update
     how: |
       `post_status_update` with the week in plain words. What shipped,
-      with task keys. An outcome that held. Who did the work.
+      with task keys. An outcome that held. The best piece of content. Who
+      did the work.
   - id: results-post
     kind: post
     channel: "#announcements"

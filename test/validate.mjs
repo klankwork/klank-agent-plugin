@@ -376,7 +376,7 @@ try {
 const NON_TOOL_IDENTIFIERS = new Set([
   // klank-company: routine and rhythm file keys, the board space, a beat, the key counter
   "company", "board", "pulse", "params", "infer", "default", "sense", "connector", "fallback", "decide",
-  "rights", "produce", "how", "done_when", "report", "measure", "n",
+  "rights", "produce", "how", "done_when", "report", "measure", "n", "close", "probes", "on_pick", "product", "growth",
   // send_feedback's arguments and values (plan 79)
   "impact", "tool", "error", "slow", "confusing", "missing", "praise", "slowed", "minor",
   "display_name",

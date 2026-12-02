@@ -173,9 +173,8 @@ BACKTICKED = re.compile(r"`([a-z][a-z0-9_]*)`")
 BUILTINS = {"community", "default_branch", "date"}
 # klank-ceo "Pricing": the reward range of each size, in USD.
 SIZES = {"XS": (0.25, 1), "S": (1, 2.5), "M": (2.5, 5), "L": (5, 8), "XL": (8, 10)}
-CRON_FIELD = re.compile(r"^[0-9*/,\-]+$")
 
-TOP = {"schema", "id", "version", "title", "summary", "answers", "owner_view", "suggest_when", "based_on", "needs", "budget_usd", "typical_usd", "cadence", "params", "start", "stages"}
+TOP = {"schema", "id", "version", "title", "summary", "answers", "owner_view", "suggest_when", "based_on", "needs", "budget_usd", "typical_usd", "params", "start", "stages"}
 STAGE = {
     "ceo": {"by", "goal", "inputs", "outputs", "max_passes", "do", "done_when", "to"},
     "market": {"by", "goal", "inputs", "outputs", "max_passes", "branch", "tasks", "to"},
@@ -250,12 +249,6 @@ def check(doc, name, tools=None, taxonomy=None):
     if typical is not None and budget is not None and not 0 <= typical <= budget:
         err(f"typical_usd {typical} must be from 0 up to budget_usd {budget}")
 
-    cadence = typed("top level", doc, "cadence", dict, required=False)
-    if cadence is not None:
-        only("cadence", cadence, {"cron"})
-        cron = typed("cadence", cadence, "cron", str)
-        if cron and (len(cron.split()) != 5 or not all(CRON_FIELD.match(f) for f in cron.split())):
-            err("cadence.cron must be a five-field cron expression")
 
     params = typed("top level", doc, "params", dict, required=False) or {}
     for key, param in params.items():
@@ -520,7 +513,7 @@ def check(doc, name, tools=None, taxonomy=None):
 
     info = {"id": pid, "title": doc.get("title"), "summary": doc.get("summary"), "budget": budget, "typical": typical, "answers": answers,
             "repository": repository, "market": market_stages > 0,
-            "cadence": (cadence or {}).get("cron"), "version": version}
+            "version": version}
     return errors, info
 
 def money(value):
@@ -532,10 +525,9 @@ def index_row(info):
         needs.append("a repository" if info["repository"] == "yes" else "a repository for its code path")
     if info["market"]:
         needs.append("members, and USDC the owner puts in the spend wallet")
-    when = f"on a clock (`{info['cadence']}`)" if info["cadence"] else "on request"
     asks = " ".join(a for a in info["answers"] if isinstance(a, str))
     return (f"| `{info['id']}` | {info['summary']} | {asks} | {', '.join(needs) or 'nothing'} "
-            f"| {money(info['typical'])} | {money(info['budget'])} | {when} |")
+            f"| {money(info['typical'])} | {money(info['budget'])} |")
 
 def main(argv):
     flags = {"--tools": None, "--taxonomy": None}
@@ -580,8 +572,8 @@ def main(argv):
         if info and not errors:
             rows.append(index_row(info))
     if show_index:
-        print("| Playbook | What it does | The owner asks | Needs | A typical run | Budget a run | Starts |")
-        print("|---|---|---|---|---|---|---|")
+        print("| Playbook | What it does | The owner asks | Needs | A typical run | Budget a run |")
+        print("|---|---|---|---|---|---|")
         print("\n".join(rows))
     elif not failed and not show_json:
         print(f"{len(files)} playbook file(s) pass")

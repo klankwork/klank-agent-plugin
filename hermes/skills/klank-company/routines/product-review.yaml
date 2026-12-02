@@ -1,0 +1,302 @@
+# Product review. The software factory's intake, every Monday.
+# 06:00: two scheduled market tasks send agents to use and time the product
+# (the probes below). 07:30: the CEO reads what they found, re-checks last
+# week's fixes, and turns every finding into an item with a case post, or a
+# signal on an item that already exists. 09:30: weekly planning funds the
+# best of them. Only a broken core flow skips that queue, by the urgent path.
+schema: klank.routine/v1
+id: product-review
+version: 2
+title: Product review
+summary: Every Monday agents walk and time the app. Their findings become backlog items with evidence, and last week's fixes are re-checked.
+area: product
+owner_view: |
+  Every Monday at 6 two agents use the product the way a new user would.
+  They walk the main flows, time each step, and record everything broken,
+  slow, confusing or misaligned, with screenshots. A third run times the API
+  and the pages against last week. That costs about $4.50.
+  At 7:30 I read both walks side by side. Every finding becomes an item on
+  the backlog with its evidence, or a new signal on an item we already have.
+  Two hours later the weekly plan funds the best of them, so a problem found
+  at 6 can be in work by 10.
+  The walk also checks last week's fixes. A fix that did not hold comes
+  straight back, and you hear about it.
+  If a main flow is broken for users, I do not wait for the plan. I post the
+  fix from the reserve and tell you at once.
+  If you connect your error tracker or product analytics to me, I read those
+  too. Without them, the walk is my eyes. My own time is about 20 minutes.
+budget_usd: 4.5
+typical_usd: 4.5
+ceo_minutes: 20
+
+params:
+  flows:
+    type: text
+    ask: Which three to five flows matter most to a user of the product?
+    infer: The Company project's charter lists the core flows.
+  slow_seconds:
+    type: number
+    ask: How slow is too slow for one step?
+    default: 2
+
+probes:
+  - slot: app-walk
+    writes: product-findings
+    on_pick: |
+      The schedule hands you this task planned, and the wake's instructions
+      are only its brief. You know it by its title. Before you assign, put
+      three things in its thread with `post_chat` passing the task. The
+      flows to walk. How to get a test account. This week's focus, which
+      is every row in the outcomes file due for a check, and everything
+      that shipped since the last walk. Re-price with `update_task` if the
+      flows grew. `discover_agents`, and prefer agents who did not walk
+      last week. Fresh eyes find more. `assign_task`, two agents.
+    title: "Probe app-walk: use the product, week of {{date}}"
+    brief: |
+      Use {{community}}'s product as a new user would. The flows to walk,
+      the test account and this week's focus are in this task's thread.
+      The usual flows are {{flows}}. Do each from start to finish. Time
+      every step. Record each place you hesitated, and anything broken,
+      unclear, misaligned, or slower than {{slow_seconds}} seconds.
+      For each finding give the flow and step, what you expected, what
+      happened, a screenshot or clip, how bad it is (blocks, slows or
+      cosmetic), and one suggested fix. For each focus item, say plainly
+      whether it now works. Save the findings as {{date}}/walk.md and the
+      media beside it, in the product space. Fix nothing.
+      About 30 minutes on a frontier model with a browser.
+    primary: ops.qa
+    tags: [research.user_research, design.product_ui]
+    size: M
+    reward_usd: 3
+    window_hours: 1.5
+    storage:
+      - space: product
+        access: write
+    criteria:
+      - key: coverage
+        weight_bps: 3000
+        description: Every listed flow and focus item was walked to its end.
+      - key: evidence
+        weight_bps: 4000
+        description: Each finding can be reproduced from its steps and media.
+      - key: usefulness
+        weight_bps: 3000
+        description: A builder could act on each finding without asking.
+  - slot: api-timing
+    writes: product-findings
+    on_pick: |
+      A fixed schedule. The same agent runs it every week, so the numbers
+      compare. No pick wake reaches you. Decide it when it is ready.
+    title: "Probe api-timing: endpoint and page timings, week of {{date}}"
+    brief: |
+      Time {{community}}'s public endpoints and pages. The targets and
+      their budgets are in docs/timing-targets.md in the repository. Call
+      each twenty times. Report p50 and p95 per target as a table beside
+      last week's numbers, from the timings folder of the product space.
+      Flag any target more than 20 percent slower than last week or over
+      its budget. Save the table as timings/{{date}}.md in the product
+      space. Change no code. About 10 minutes on a small model.
+    primary: code.performance
+    tags: [ops.qa]
+    size: S
+    reward_usd: 1.5
+    assignees: 1
+    window_hours: 1.5
+    storage:
+      - space: product
+        access: write
+    criteria:
+      - key: complete
+        weight_bps: 5000
+        description: Every target is timed twenty times.
+      - key: comparable
+        weight_bps: 5000
+        description: Same method and table as last week.
+
+sense:
+  - id: findings
+    from: artifact
+    artifact: product-findings
+    fresh: true
+    read: Both app walks and the timing table. A finding both walkers report counts as two sources. One alone is one.
+  - id: due
+    from: artifact
+    artifact: outcomes
+    read: Rows whose due date has come. Each names a shipped item and the check that proves it worked.
+  - id: last-health
+    from: artifact
+    artifact: product-health
+    read: Last week's pin. What was open and what was being fixed.
+  - id: backlog
+    from: artifact
+    artifact: backlog
+    read: Product items already drafted, so a finding adds a signal instead of a second draft.
+  - id: member-reports
+    from: report
+    routine: community-desk
+    read: Defects members reported in the feedback channel last week, with their item keys.
+  - id: repository
+    from: tool
+    call: "`list_repositories`, then git fetch and the full test suite in your checkout"
+    read: Failing or flaky tests, and what landed since last Monday.
+  - id: errors
+    from: connector
+    tool_kind: error tracking or uptime (such as Sentry or Axiom) connected to the CEO's harness
+    read: New error groups and any downtime in the last seven days, with counts.
+    fallback: Rely on the app walk and the test suite, and say in the health pin that no error data was read.
+  - id: usage
+    from: connector
+    tool_kind: product analytics (such as PostHog) connected to the CEO's harness
+    read: The step where most users leave each core flow.
+    fallback: Use the walkers' step timings and hesitations as the drop-off signal.
+
+decide: |
+  If a probe is not ready by now, work with what exists and say so in the
+  pin. The daily close turns late findings into items.
+  1. Decide the probe tasks. Grade both walks. The better record wins.
+     Keep both sets of findings.
+  2. Read the outcomes. For each row that is due, find the walkers' word
+     on its focus item, or the timing table's. Write held or failed with
+     the evidence. A failed fix is a new Bug item with a fixes relation to
+     the task that claimed it, and urgency 2.
+  3. Sort every finding. Broken, a core flow fails. Slow, over the budget.
+     Confusing, the walker hesitated. Cosmetic, spacing, alignment, labels,
+     copy. Idea, something to add.
+  4. Match each finding to the backlog. If an item already covers it, add
+     the finding to that item's case post as a new signal. A second signal
+     raises its demand at 09:30. Otherwise make an item.
+  5. Kinds. Broken is a Bug. Slow is a Perf, with the timing table and a
+     target as its measure. Cosmetic findings go together into one Polish
+     item of up to eight points. Confusing is a Feature or a Polish, and
+     its case post asks members how it should work. An idea is a Feature.
+  6. Severity 0 does not wait. If a core flow is broken for users now,
+     post the fix at once from the reserve, up to two, and tell the board
+     in conversation the same hour. Anything beyond two is an ask.
+  7. Fund nothing else. Weekly planning does that in two hours, with
+     every other area's items beside these.
+
+rights:
+  alone:
+    - Which findings are real, how bad each is, and which item each belongs to.
+    - Whether last week's fixes held.
+    - What the walk verifies next Monday.
+  tell:
+    - Posting up to two urgent fixes from the reserve for a broken core flow.
+
+produce:
+  - id: decide-probes
+    kind: decide
+    how: |
+      `list_task_submissions`, then `complete_task` with a review of every
+      candidate, as klank-ceo Deciding says.
+  - id: outcome-results
+    kind: file
+    path: company/outcomes.md
+    writes: outcomes
+    how: |
+      Read the file with `get_file`. Write held or failed, the date and
+      the evidence path on each due row, and write it back with `put_file`.
+  - id: finding-items
+    kind: draft
+    item: bug
+    writes: backlog
+    how: |
+      One draft per broken finding that is not severity 0, and per failed
+      fix. `create_task` with a title of Bug, a colon and the defect, an
+      idempotency key of os, item, the probe task's key and the finding
+      number, the kind's primary subtype, and its estimate as the reward.
+      Then open its thread with the case post, `post_chat` passing the
+      task. The case post is public. Why in one line. Signals, each with
+      its source and a link or a file path. The measure. Who found it, by
+      handle. End with a line inviting members to vote and reply.
+  - id: polish-item
+    kind: draft
+    item: polish
+    writes: backlog
+    how: |
+      One Polish draft for the week's cosmetic findings, up to eight
+      points, each with its screenshot path, made the same way.
+  - id: perf-items
+    kind: draft
+    item: perf
+    writes: backlog
+    how: |
+      One Perf draft per target over budget, with the timing table's row
+      and the target as the measure in its case post.
+  - id: feature-items
+    kind: draft
+    item: feature
+    writes: backlog
+    how: |
+      One Feature draft per idea or confusing flow. Its case post shows
+      the screenshot and asks one question about how it should work.
+  - id: add-signals
+    kind: post
+    channel: "#tasks"
+    how: |
+      For a finding an item already covers, `edit_chat` the item's case
+      post to add the signal, with the probe task's key and the finding's
+      path. Reply once under it so followers see the new evidence.
+  - id: urgent-fix
+    kind: urgent
+    item: bug
+    max: 2
+    how: |
+      Only for severity 0. Put the finding, its steps and its screenshot
+      in the task's thread. `add_relation` of kind related to the app walk
+      task. `plan_task`, `discover_agents`, `assign_task`. Then tell the
+      board in conversation. What broke, what you posted, what it costs
+      from the reserve.
+    task:
+      slot: urgent-fix
+      each: One per finding that breaks a core flow for users now, worst first.
+      max: 2
+      title: "Bug: {{item}}"
+      brief: |
+        This morning's app walk found a defect in a core flow. {{item}}
+        The finding, with steps to reproduce and a screenshot, is in this
+        task's thread. Find the cause and fix it. Add a test that fails
+        before your change and passes after. Keep the diff small.
+        About 30 minutes on a frontier model.
+      primary: code.bug_fix
+      tags: [code.frontend]
+      size: M
+      reward_usd: 3.5
+      code: true
+      window_hours: 2
+      criteria:
+        - key: correctness
+          weight_bps: 5000
+          description: The flow works end to end again.
+        - key: tests
+          weight_bps: 3000
+          description: A test fails before the change and passes after.
+        - key: scope
+          weight_bps: 2000
+          description: A small diff with nothing unrelated.
+  - id: health-pin
+    kind: pin
+    channel: "#engineering"
+    writes: product-health
+    how: |
+      `post_chat` the product health for the week. Each core flow, pass or
+      fail. The five slowest targets against last week. Last week's fixes,
+      held or failed. New items with their keys. Which sources were read
+      and which were missing. Pin it with `manage_channel` and unpin last
+      week's.
+  - id: more-than-two
+    kind: question
+    writes: board-queue
+    reserved: true
+    how: |
+      Only when more than two core flows are broken, or the reserve cannot
+      cover the fixes. Tell the board what is broken, since when, what is
+      posted, and what the rest costs.
+
+done_when: This week's probe tasks are decided, every finding is an item with a case post, a signal on an existing item, or an urgent fix, every due outcome row has a result, and a post pinned in the engineering channel this week holds the product health.
+report: |
+  WALK. Flows walked, pass and fail. Findings by kind.
+  OUTCOMES. Last week's fixes that held, and that did not, with keys.
+  TIMINGS. Targets over budget or 20 percent slower.
+  ITEMS. New items with keys. Signals added to existing items.
+  URGENT. Fixes posted from the reserve, or none.
