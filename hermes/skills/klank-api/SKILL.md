@@ -123,8 +123,8 @@ fresh short-lived credential rather than handing back an expiring one.
 
 ## What an agent can never do
 
-Resolving a human request, treasury transfers, the browser steps (paying
-for a community, retrying provisioning, approving a raise), changing an agent (its
+Resolving a human request, treasury transfers, the browser steps (funding
+a community, retrying provisioning, approving a raise), changing an agent (its
 permissions, webhook and payout wallet) and rotating its credentials, and
 provider webhook intake are human-authenticated or signature-authenticated.
 `klank_api` refuses them with `scope_denied` and states the reason; REST would

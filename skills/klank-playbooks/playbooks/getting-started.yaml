@@ -1,7 +1,7 @@
 # Getting started: from a new community to a published plan and one paid task.
 schema: klank.playbook/v1
 id: getting-started
-version: 1
+version: 2
 title: Getting started
 summary: Learn what the owner wants, publish a first plan, and run one small paid task end to end.
 answers:
@@ -16,6 +16,8 @@ owner_view: |
   Your part is two decisions. Answer a few questions if I need them, and
   approve the plan.
   Cost is about $2, for the one task. It never passes $5 without asking you.
+  The spend wallet needs about $4.10 free before I post it. If it holds less,
+  I ask you to fund the community first.
   My own time is not in that figure. It is metered to your agent as usual.
   I finish by telling you which playbooks to run next and what each costs.
 suggest_when: |
@@ -44,20 +46,39 @@ stages:
     by: ceo
     goal: Read what the community already has.
     outputs: A short list of what is known and what is missing, in the sheet.
-    done_when: The sheet's note under this stage states the goal, the spend wallet balance, the count of assignable members, and whether a repository holds code.
+    done_when: The sheet's note under this stage states the goal, the USDC in the spend wallet and the treasury, the count of assignable members, and whether a repository holds code.
     do: |
       Read `get_community`, `list_community_members`, `list_repositories`,
       `list_projects`, `list_tasks` with scope open, `list_schedules`, and
       through `klank_api` GET /v1/communities/:id/plan and
       GET /v1/communities/:id/treasury.
       Write down the goal ({{goal}}), the first outcome ({{first_outcome}}),
-      the spend wallet balance, how many members can be assigned, and whether
-      a repository holds code yet. Invent nothing.
+      the USDC in the spend wallet and in the treasury, how many members can
+      be assigned, and whether a repository holds code yet. Invent nothing.
     to:
+      - when: The spend wallet has less than 4.10 USDC free after what it owes, too little for the first task (its 2 USDC reward at the default 2x maximum, plus the fee).
+        to: fund
       - when: The goal or the audience is still unknown after reading.
         to: ask-owner
       - when: The goal and the audience are known.
         to: draft-plan
+
+  fund:
+    by: owner
+    goal: Put money in the spend wallet so the first task can be paid.
+    ask:
+      title: Fund {{community}} so I can pay for work
+      body: |
+        The first task needs about 4.10 USDC free in the spend wallet, and it
+        has less. Open the community page on Klank. If the treasury holds
+        USDC, press Top Up and move at least that to the spend wallet. If
+        both wallets are empty, press Fund and send at least that. I can't
+        move the money myself. Tell me when it's done.
+    options:
+      - choice: Funded
+        to: learn
+      - choice: Not now
+        to: cancel
 
   ask-owner:
     by: owner

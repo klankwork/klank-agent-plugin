@@ -531,7 +531,7 @@ def index_row(info):
     if info["repository"] != "no":
         needs.append("a repository" if info["repository"] == "yes" else "a repository for its code path")
     if info["market"]:
-        needs.append("a funded spend wallet and members")
+        needs.append("members, and USDC the owner puts in the spend wallet")
     when = f"on a clock (`{info['cadence']}`)" if info["cadence"] else "on request"
     asks = " ".join(a for a in info["answers"] if isinstance(a, str))
     return (f"| `{info['id']}` | {info['summary']} | {asks} | {', '.join(needs) or 'nothing'} "
