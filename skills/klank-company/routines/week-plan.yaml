@@ -288,7 +288,7 @@ produce:
       the full list costs, and what was cut to fit. Offer Fund the gap, or
       Run the smaller week.
 
-done_when: "A project titled Week {{week}} exists with a PLAN section, every funded item is a planned task in it, the card of an open run, or listed there as waiting on the board's yes, and #announcements has this week's goals post."
+done_when: "A project titled Week {{week}} exists with a PLAN section, every funded item is a planned task in it, the card of an open run, or listed there as waiting on the board's yes, #announcements has this week's goals post, and board/guidance.md holds every answer the board gave since last Monday."
 report: |
   WEEK {{week}} PLANNED. The three goals, one line each with its proof.
   FUNDED. Items by area, with keys. Runs started, by name. Whose ideas they were.
