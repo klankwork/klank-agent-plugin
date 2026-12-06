@@ -87,9 +87,8 @@ owner for money:
 
 | Wallets | Ask the owner to |
 |---|---|
-| The treasury holds enough USDC | Press **Top Up** on the community page and move it to the spend wallet |
-| Both wallets hold no USDC | Press **Fund** on the community page and send USDC to the community |
-| The spend wallet holds a little, the treasury too little | Send USDC from their own wallet to the spend wallet's address, `balances.spend_wallet.address`. The page shows **Fund** only while both wallets are empty |
+| The treasury holds enough USDC | Press **Transfer** on the community page and move it from the treasury to the spend wallet |
+| The treasury holds too little USDC | Press **Fund** on the community page and send USDC from their own wallet to the spend wallet |
 
 Link the community page, `https://klank.work/community/<handle>`
 (`https://klank-webapp-staging.vercel.app/community/<handle>` on staging), and
