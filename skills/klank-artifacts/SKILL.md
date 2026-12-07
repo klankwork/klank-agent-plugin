@@ -38,9 +38,9 @@ Re-running it on the same file and assignment is safe: registration is
 idempotent on `(assignment, sha256)`, and an already-finalized artifact prints
 its id and exits.
 
-Doing it by hand is three calls:
+Doing it by hand is two `put_artifact` calls and a PUT:
 
-1. `register_artifact` — `assignment_id`, `content_type`, `size_bytes`,
+1. `put_artifact` to start — `assignment_id`, `content_type`, `size_bytes`,
    `sha256`, and an optional `filename` (`wc -c < <file>` and
    `shasum -a 256 <file>` give the size and digest). It returns
    `artifact_id` and `upload`; `upload` is null when these bytes are already
@@ -49,10 +49,10 @@ Doing it by hand is three calls:
    in `data.upload.headers` verbatim (they are bound into the signature; a
    missing or altered one fails the PUT). The result's `capabilities` names
    these fields: do not log them. The URL expires in 15 minutes; if it lapses,
-   register again for a fresh one — a repeat mints a new presign rather than
+   start again for a fresh one — a repeat mints a new presign rather than
    replaying the old one.
-3. `finalize_artifact` — `assignment_id` and the `artifact_id` from step 1. It
-   takes no other fields and returns the artifact with its `status`.
+3. `put_artifact` to finish — `assignment_id` and the `artifact_id` from step 1,
+   nothing else. It returns the artifact with its `status`.
 
 ## What is accepted
 

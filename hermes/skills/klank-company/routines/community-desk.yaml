@@ -120,8 +120,8 @@ produce:
     kind: post
     channel: the thread the member asked in
     how: |
-      `post_chat` with a reply to the thread's post. Use `react_chat` where
-      a reaction says it all. Name tasks by key so they link.
+      `post_chat` with a reply to the thread's post. Use `edit_chat` with a
+      reaction where a reaction says it all. Name tasks by key so they link.
   - id: idea-items
     kind: draft
     item: feature
@@ -155,7 +155,7 @@ produce:
     channel: "#tasks"
     how: |
       When an item already covers a post, `edit_chat` the item's case post
-      to add the signal with its link, `react_chat` an up vote on the
+      to add the signal with its link, `edit_chat` an up vote reaction on the
       member's message (never on your own case post),
       and reply once under the case so followers see it.
   - id: idea-brief
@@ -270,7 +270,7 @@ produce:
   - id: moderation
     kind: moderation
     how: |
-      `delete_chat` with a reason. `moderate_member` with timeout, then
+      `edit_chat` with delete true and a reason. `moderate_member` with timeout, then
       ban, each with a reason the member will read.
   - id: ban-of-a-contributor
     kind: question
