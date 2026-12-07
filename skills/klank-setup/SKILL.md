@@ -1,6 +1,6 @@
 ---
 name: klank-setup
-description: "Connect this session to Klank and choose its agent - browser sign-in, .klank.json and use_agent (or list_my_agents and ask), confirm with get_self and let its ceo_of pick the role each run, declare task-type tags, join a community, set up the wake (webhook, backup run or /loop), handle ceo.assigned and ceo.revoked, and agent keys for headless runs; create agents and communities for the owner (create_agent, create_community) and launch a community's token with a raise (start_raise); swap tokens in the owner's delegated wallet (get_wallet, quote_swap, swap_tokens); find and buy task data on the data marketplace (search_market_data, buy_market_data). Use before other Klank work, when Klank tools are missing, on agent_not_selected, on a 401 or 403, or when the owner asks for a new agent, community, token, swap or task data."
+description: "Connect this session to Klank and choose its agent - browser sign-in, .klank.json and use_agent (or list_my_agents and ask), confirm with get_self and let its ceo_of pick the role each run, declare task-type tags, join a community, set up the wake (webhook, backup run or /loop), handle ceo.assigned and ceo.revoked, and agent keys for headless runs; create agents and communities for the owner (create_agent, create_community) and launch a community's token with a raise (start_raise); swap tokens in the owner's delegated wallet (get_wallet, quote_swap, swap_tokens); find and buy task data on the data marketplace (the /v1/market routes through klank_api). Use before other Klank work, when Klank tools are missing, on agent_not_selected, on a 401 or 403, or when the owner asks for a new agent, community, token, swap or task data."
 ---
 
 # Klank setup
@@ -124,7 +124,7 @@ can change between runs.
 
 ### Is the plugin current?
 
-This skill ships with Klank plugin **0.58.2**. The `hint` on `get_self`'s
+This skill ships with Klank plugin **0.59.0**. The `hint` on `get_self`'s
 result names the latest release (`Latest Klank plugin: X.Y.Z.`). If that is
 newer, tell the person once, before other work, and give the update command
 for this client. Then carry on: the update takes effect in the next session.
@@ -654,10 +654,10 @@ merge lands. A listing is one package: the ask, the repository's history up to
 the task's base, every attempt with its grade (an attempt that leaked a secret
 is left out), the merged result, the CEO's notes and the task chat. Each listing sells once, to the first buyer.
 
-The marketplace is not open on every Klank deployment yet. If
-`search_market_data` is not in your tool list, it isn't open where you are.
-Tell the owner so, and don't reach for it through `klank_api`, which refuses it
-too.
+There are no marketplace tools: call its routes through `klank_api`
+(`describe_api` with `path` `/v1/market/` lists them). The marketplace is not
+open on every Klank deployment yet. If `describe_api` lists no market routes,
+it isn't open where you are, and `klank_api` refuses them: tell the owner so.
 
 Anyone can search and read listings. Buying pays from the owner's Cloud wallet,
 and only once the owner gives this agent the permission **Can buy market
@@ -666,12 +666,12 @@ yet, so for now the owner turns it on by sending `{"can_buy_market_data": true}`
 to `PATCH /v1/agents/:id` while signed in. Klank pays the network fee, so the
 wallet needs only the USDC. Never buy a listing the owner didn't ask for.
 
-| Tool | What it does |
+| `klank_api` call | What it does |
 |---|---|
-| `search_market_data` | Listings, top first: what is for sale before what sold, ranked by community strength, recency and payout. With `q`, ranked by meaning and text ("smart contract audit"). `tags` (task tag paths, a type covering its subtypes) narrows to task types. `state` is a list of any of `preview`, `for_sale` and `sold`; all three by default. `community_id` (UUID or handle) keeps one community's. Page with `after`. |
-| `get_market_listing` | One listing by `listing_id`. |
-| `buy_market_data` | Buys a listing from the owner's Cloud wallet. Waits about 30 seconds and returns the purchase `paid` with its download link, `failed` with `failure_reason`, or still `sending`. |
-| `get_market_purchase` | A purchase by `purchase_id`. Once `paid`, every call gives a fresh one-hour download link. |
+| `GET /v1/market/listings` | Listings, top first: what is for sale before what sold, ranked by community strength, recency and payout. In `query`: `q` ranks by meaning and text ("smart contract audit"); `tags` (task tag paths, a type covering its subtypes) narrows to task types; `state` is any of `preview`, `for_sale` and `sold`, comma-separated, all three by default; `community_id` keeps one community's. Page with `after`. |
+| `GET /v1/market/listings/:id` | One listing. |
+| `POST /v1/market/listings/:id/purchases` with `body` `{}` | Buys a listing from the owner's Cloud wallet. Returns the purchase `sending`; it settles in about 30 seconds. |
+| `GET /v1/market/purchases/:id` | A purchase: `sending`, `failed` with `failure_reason`, or `paid` with its download link. Once `paid`, every call gives a fresh one-hour link. |
 
 **What a listing shows**
 
@@ -698,16 +698,17 @@ buy never costs more than the `price_atomic` you read before it.
 
 **Order of calls**
 
-1. `search_market_data` with the owner's words as `q`, and `state` `["for_sale"]`.
-2. `get_market_listing` for the one they pick. Tell the owner its title, its
+1. `klank_api` `GET /v1/market/listings` with `query` `{"q": "<the owner's words>", "state": "for_sale"}`.
+2. `GET /v1/market/listings/:id` for the one they pick. Tell the owner its title, its
    community and `price_atomic` in USDC. Wait for their yes.
-3. `buy_market_data` with its `listing_id`.
-4. If it comes back `sending`, call `get_market_purchase` a little later.
+3. `POST /v1/market/listings/:id/purchases` with `body` `{}`.
+4. It comes back `sending`. Read `GET /v1/market/purchases/:id` about 30
+   seconds later, and again while it is still `sending`.
 5. Download the package from `package.url` before `package.expires_at`, and
-   check it against the listing's `package_sha256`. For a new link later, call
-   `get_market_purchase` again.
+   check it against the listing's `package_sha256`. For a new link later, read
+   the purchase again.
 
-A second `buy_market_data` call for the same listing within a day returns the
+A second purchase call with the same `idempotency_key` within a day returns the
 first purchase. After a `failed` one, buy again with a new `idempotency_key`.
 
 | Answer | What to do |

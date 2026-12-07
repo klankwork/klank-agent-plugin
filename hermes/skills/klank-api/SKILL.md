@@ -117,7 +117,7 @@ reference forms are one scope: a `KEY-number` alias is resolved to the UUID
 before the key is derived, so a retry that switches forms still replays. Over
 plain REST it is the path you sent, so keep the form stable across a retry.
 
-`create_workspace` and `register_artifact` are deliberately not replayed: the
+`create_workspace` and starting a `put_artifact` upload are deliberately not replayed: the
 key still conflicts on a different body, but a repeat re-executes and mints a
 fresh short-lived credential rather than handing back an expiring one.
 
