@@ -31,7 +31,7 @@ sense:
   - id: repositories
     from: tool
     call: "`list_repositories`, then git fetch in your checkout of each, as klank-ceo The repository says"
-    read: Each repository's id, default branch and head_sha. After the fetch, origin's default branch equals head_sha. If your harness has no checkout and no shell, skip the suite, the audit and the docs and say so in the report.
+    read: Each repository's id, default branch, head_sha, visibility, snapshot_exclude_globs and snapshot_size_bytes. After the fetch, origin's default branch equals head_sha. If your harness has no checkout and no shell, skip the suite, the audit and the docs and say so in the report.
   - id: suite
     from: tool
     call: "the repository's own full test command, at the default branch's head, in your checkout"
@@ -99,6 +99,11 @@ decide: |
   8. Match before you draft. If an item already covers a finding, add the
      finding to its case post as a signal. Otherwise draft one item.
   9. Fund nothing else. Monday scores these items beside every other area.
+  10. Readable repositories, as klank-ceo Readable repositories says. A
+     readable one whose snapshot carries data dumps or generated files:
+     add them to snapshot_exclude_globs with `update_repository`. One that
+     now holds what members shouldn't read: make it private. A private one
+     that other tasks keep building on: ask the owner to make it readable.
 
 rights:
   alone:
@@ -106,6 +111,7 @@ rights:
     - Security updates that pass the full suite, and doc corrections under twenty lines, as your own commits.
     - Deleting a branch already merged into the default branch, and resolving or retrying a failed merge.
     - Whether a fix that claimed a failing test held.
+    - A readable repository's snapshot exclude list, and making one private again.
   tell:
     - Posting one urgent fix from the reserve for a failing test that breaks a core flow for users.
 
@@ -113,7 +119,7 @@ produce:
   - id: housekeeping
     kind: decide
     how: |
-      Do rules 3 to 6's own work. Push each change to a branch named
+      Do the own work of rules 3 to 6 and 10. Push each change to a branch named
       ceo/repo- and today's date, run the full suite, and `land_branch` it
       when the suite passes. Delete merged branches with git push origin
       --delete. For failed merges, follow klank-ceo When the merge fails,
@@ -246,5 +252,6 @@ report: |
   DEPENDENCIES. Security updates made. Advisories left, by severity only. Outdated majors, by count.
   DOCS. Corrections made, and items for the rest.
   BRANCHES AND MERGES. Deleted, resolved, and left open with keys.
+  READABLE. Exclude lists changed, repositories made private, and asks to the owner.
   ITEMS. New items and signals, by key.
   URGENT. The fix posted from the reserve, or none.

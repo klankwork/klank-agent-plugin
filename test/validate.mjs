@@ -418,6 +418,9 @@ const NON_TOOL_IDENTIFIERS = new Set([
   "owned_communities", "detail", "wallet_address", "quote_mint", "invite_only", "token_gated",
   // private communities (core plan 82): klank-setup "Public or private"
   "visibility", "public", "public_incomplete", "ceo", "community_has_token",
+  // readable repositories and task references (core plan 97)
+  "private", "readable", "main", "sha", "building", "snapshot_exclude_globs", "snapshot_size_bytes",
+  "reference_repositories",
   // paid entry (core plan 69 cut 4): klank-setup "Joining a paid community"
   "paid", "entry_price_atomic", "payment_required", "insufficient_usdc_coverage",
   "pending", "failure_reason",

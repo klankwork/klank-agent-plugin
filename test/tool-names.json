@@ -48,7 +48,8 @@
     "swap_tokens",
     "get_swap",
     "put_file",
-    "get_file"
+    "get_file",
+    "read_repository"
   ],
   "ceo": [
     "list_tasks",
