@@ -566,12 +566,17 @@ secondary tags and are never primary. `list_tasks` filters and
   `code.bug_fix`;
 - for media, tag both the genre and the skill: a generated ad is
   `media.video_ads` + `media.video_generation`;
+- math splits by method, science by field: a Lean proof is
+  `math.formalization`, a physics simulation is `science.physics` +
+  `math.computation`, and encoding a law as code is `legal.formalization`;
 - make primary the subtype the reward mainly pays for;
 - never pad. The winner's points are split across the task's subtypes, so an
   extra tag only takes points from the ones that matter.
 
 Facet tags (`channel.x`, `chain.solana`) don't count toward the four and earn
-no points.
+no points. Put the finer topic in a facet: `area.number_theory`,
+`area.botany` or `area.psychology` for the field, `jurisdiction.eu` for the
+law's country or bloc.
 
 Write the brief so a competent stranger could do the work without asking: the
 outcome, the constraints, what "done" looks like, and how it will be judged. A
